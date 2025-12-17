@@ -623,6 +623,7 @@ dependencies = [
     { name = "python-docx" },
     { name = "reportlab" },
     { name = "scikit-learn" },
+    { name = "scipy" },
     { name = "werkzeug" },
 ]
 
@@ -637,6 +638,7 @@ requires-dist = [
     { name = "python-docx", specifier = ">=1.2.0" },
     { name = "reportlab", specifier = ">=4.4.6" },
     { name = "scikit-learn", specifier = ">=1.8.0" },
+    { name = "scipy", specifier = ">=1.16.3" },
     { name = "werkzeug", specifier = ">=3.1.4" },
 ]
 

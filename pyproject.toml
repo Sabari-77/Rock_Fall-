@@ -13,5 +13,6 @@ dependencies = [
     "python-docx>=1.2.0",
     "reportlab>=4.4.6",
     "scikit-learn>=1.8.0",
+    "scipy>=1.16.3",
     "werkzeug>=3.1.4",
 ]
