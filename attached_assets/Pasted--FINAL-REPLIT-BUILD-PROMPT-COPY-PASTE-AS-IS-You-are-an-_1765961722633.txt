@@ -1,0 +1,317 @@
+## 🔥 FINAL REPLIT BUILD PROMPT (COPY–PASTE AS IS)
+
+You are an expert **Full‑Stack AI Engineer**. Build a **lightweight, production‑ready, AI‑based web application** titled:
+
+# 🪨 **AI‑Based Rockfall Prediction and Alert System for Open‑Pit Mines**
+
+The system **MUST run both in VS Code and cloud IDE** using a **single command**:
+
+```bash
+python main.py
+```
+
+---
+
+## ⚙️ EXECUTION & ENVIRONMENT RULES (MANDATORY)
+
+1. When `main.py` is executed:
+
+   * Automatically **check and install missing Python packages** (pip‑based).
+   * Automatically **create SQLite database**, dataset, and folders if not found.
+   * Automatically **train the ML model** by running `train.py` internally.
+   * Automatically **start the Flask web server**.
+   * Automatically **open the web app in the browser**.
+
+2. The project must:
+
+   * Run without manual setup
+   * Run in **VS Code** without modification
+   * Use **only lightweight libraries** (free‑tier safe)
+   * Never mention the platform name anywhere in code or comments
+
+---
+
+## 🧠 AI PREDICTION ENGINE
+
+### 🎯 Prediction Modes (Two Options in UI)
+
+#### ✅ OPTION 1: MANUAL INPUT MODE
+
+Users enter geotechnical parameters:
+
+* Rainfall intensity (mm/hour)
+* Slope angle (degrees)
+* Soil moisture content (%)
+* Ambient temperature (°C)
+* Seismic vibration magnitude
+* Rock/soil type (categorical encoding)
+* Surface deformation rate (mm/day)
+
+All numerical features must be **Min‑Max normalized**.
+
+#### ✅ OPTION 2: IMAGE INPUT MODE
+
+* User uploads **site / slope image**
+* Perform lightweight **image analysis** (edge detection / texture cues / slope inference)
+* Extract approximate slope & surface risk indicators
+* Fuse image inference with ML logic
+
+### 🎯 Output (For Both Modes)
+
+Display:
+
+* **Risk Level:** Low / Moderate / High
+* **Slope Nature:** Stable / Semi‑Unstable / Critical
+* **Danger Zone Distance:** Approx. X meters
+* **Risk Explanation** (plain English)
+* **Preventive Solutions**
+* **Awareness Notes**
+* **Precautions to Take**
+* **Estimated Timeframe:** How many days to start or rectify work
+
+---
+
+## 🧪 MODEL CONFIGURATION (FIXED)
+
+Use **RandomForestClassifier** with:
+
+* `n_estimators = 200`
+* `max_depth = 20`
+* `min_samples_leaf = 5`
+* `criterion = gini`
+* `random_state = fixed`
+
+### Model Output:
+
+Categorical risk:
+
+* Low
+* Moderate
+* High
+
+### Model Extras:
+
+* Accuracy
+* Confusion Matrix
+* Feature Importance Chart
+
+Model must be:
+
+* Auto‑trained on app start
+* Cached after training
+
+---
+
+## 🌍 GEOLOCATION & RISK MAPPING
+
+* Access **user’s live location (India only)** via browser
+
+* Display interactive map using **Leaflet.js**
+
+* Mark nearby **open‑pit mines** with color codes:
+
+  * 🔴 High Risk
+  * 🟠 Moderate Risk
+  * 🟢 Low Risk
+
+* Show **Top 10 Rockfall‑Prone Regions in India**
+
+* Dynamically suggest preventive measures per region
+
+---
+
+## 🔐 AUTHENTICATION SYSTEM
+
+### User Authentication
+
+* Signup with:
+
+  * Name
+  * Age
+  * Email
+  * Contact Number
+  * Occupation
+  * Profile Image Upload
+* Password hashing
+* SQLite secure storage
+* Session‑based login/logout
+
+### 🔒 HIDDEN ADMIN ACCESS (IMPORTANT)
+
+Admin credentials must **NOT be visible** anywhere on UI:
+
+* Email: `farmhub04@gmail.com`
+* Password: `farmhub@1234`
+
+If admin logs in:
+
+* Auto‑redirect to **Admin Dashboard**
+* No admin option shown on public pages
+
+---
+
+## 🧑‍💼 ADMIN DASHBOARD
+
+Admin can:
+
+* View / Edit / Delete users
+* Search users by name or location
+* View prediction logs & alerts
+* Manage preventive‑measures database
+* Download reports (CSV / PDF)
+* Monitor system activity
+
+---
+
+## 📊 USER DASHBOARD & REPORTS
+
+Dashboard must show:
+
+* Profile image & user details
+* Current prediction result
+* Risk trend graphs (Chart.js)
+* Previous year statistics
+* Year‑wise comparison view
+* Download reports as:
+
+  * PDF
+  * Excel
+  * Word
+
+---
+
+## 🤖 AI CHATBOT (LIGHTWEIGHT)
+
+Rule‑based NLP chatbot (no heavy LLMs):
+
+Supports queries like:
+
+* "What’s my rockfall risk?"
+
+* "Show prevention tips for my area"
+
+* "Last year statistics"
+
+* "Emergency contact help"
+
+* Floating widget
+
+* Available on all pages
+
+---
+
+## 🚨 ALERT & NOTIFICATION SYSTEM
+
+If **Risk = High**:
+
+* Show **RED popup alert**
+* Log alert with timestamp
+* Store alert history
+* Optional email notification using `smtplib`
+
+---
+
+## 📞 CONTACT PAGE
+
+Display 4 team members (card layout):
+
+* 1 Admin
+* 3 Users
+
+Each card:
+
+* Name
+* Role
+* Email
+* Phone number
+* Icons
+
+---
+
+## 🎨 UI & UX
+
+* Bootstrap 5 responsive design
+* Dark / Light mode toggle
+* Mobile‑friendly
+* Smooth transitions
+* Optimized CSS & JS
+
+Navigation Tabs:
+
+* Dashboard
+* Prediction
+* Chatbot
+* Reports
+* Contact
+
+---
+
+## 🧩 TECH STACK (FIXED)
+
+* Backend: Python Flask
+* Frontend: HTML, CSS, JS, Bootstrap 5
+* Database: SQLite3
+* ML: scikit‑learn (Random Forest)
+* Charts: Chart.js
+* Maps: Leaflet.js (CDN)
+
+---
+
+## 📁 PROJECT STRUCTURE (MANDATORY)
+
+```
+project/
+│
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── images/
+├── templates/
+│   ├── base.html
+│   ├── login.html
+│   ├── signup.html
+│   ├── dashboard.html
+│   ├── prediction.html
+│   ├── chatbot.html
+│   ├── admin.html
+│   └── contact.html
+├── data/
+│   └── rockfall_data.csv
+├── model/
+│   └── trained_model.pkl
+├── train.py
+├── utils.py
+├── main.py
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## ⚡ OPTIMIZATION RULES
+
+* Free‑tier safe execution
+* No GPU usage
+* Small synthetic dataset
+* Cached model & DB connections
+* Compressed static assets
+
+---
+
+## ✅ FINAL RESULT EXPECTATION
+
+A **fully working AI web application** with:
+
+✔ Auto‑install dependencies
+✔ Auto‑train ML model
+✔ Input + Image prediction modes
+✔ Risk explanation & safety insights
+✔ Hidden admin login
+✔ Charts, maps & chatbot
+✔ Alerts & reports
+✔ One‑command execution
+✔ Clean, professional UI
+
+🚫 Do NOT include platform‑specific branding anywhere.
+
+🎯 Build the complete system end‑to‑end.
