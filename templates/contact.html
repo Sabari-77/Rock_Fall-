@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}Contact - Rockfall Prediction System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12 text-center">
+        <h2><i class="bi bi-people"></i> Our Team</h2>
+        <p class="text-muted">Meet the experts behind the Rockfall Prediction System</p>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    {% for member in team %}
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card shadow-sm h-100 text-center team-card">
+            <div class="card-body">
+                <div class="team-avatar mb-3">
+                    {% if member.image == 'admin' %}
+                    <div class="avatar-circle bg-primary">
+                        <i class="bi bi-person-badge display-4 text-white"></i>
+                    </div>
+                    {% elif member.image == 'user1' %}
+                    <div class="avatar-circle bg-success">
+                        <i class="bi bi-person display-4 text-white"></i>
+                    </div>
+                    {% elif member.image == 'user2' %}
+                    <div class="avatar-circle bg-info">
+                        <i class="bi bi-person display-4 text-white"></i>
+                    </div>
+                    {% else %}
+                    <div class="avatar-circle bg-warning">
+                        <i class="bi bi-person display-4 text-dark"></i>
+                    </div>
+                    {% endif %}
+                </div>
+                <h5 class="card-title">{{ member.name }}</h5>
+                <p class="text-muted mb-3">{{ member.role }}</p>
+                <hr>
+                <div class="contact-info text-start">
+                    <p class="mb-2">
+                        <i class="bi bi-envelope text-primary me-2"></i>
+                        <a href="mailto:{{ member.email }}" class="text-decoration-none">{{ member.email }}</a>
+                    </p>
+                    <p class="mb-0">
+                        <i class="bi bi-telephone text-success me-2"></i>
+                        <a href="tel:{{ member.phone }}" class="text-decoration-none">{{ member.phone }}</a>
+                    </p>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent">
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="#" class="text-primary"><i class="bi bi-linkedin fs-5"></i></a>
+                    <a href="#" class="text-info"><i class="bi bi-twitter fs-5"></i></a>
+                    <a href="mailto:{{ member.email }}" class="text-danger"><i class="bi bi-envelope-fill fs-5"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <i class="bi bi-geo-alt"></i> Our Location
+            </div>
+            <div class="card-body p-0">
+                <div id="contactMap" style="height: 300px;"></div>
+            </div>
+            <div class="card-footer">
+                <p class="mb-0"><i class="bi bi-building"></i> Mining Safety Research Center</p>
+                <p class="mb-0 text-muted">New Delhi, India 110001</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header">
+                <i class="bi bi-telephone"></i> Emergency Contacts
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-exclamation-triangle text-danger me-2"></i>
+                            <strong>National Disaster Response</strong>
+                        </div>
+                        <span class="badge bg-danger fs-6">1078</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-shield-exclamation text-warning me-2"></i>
+                            <strong>Mining Emergency Helpline</strong>
+                        </div>
+                        <span class="badge bg-warning text-dark fs-6">1800-180-6060</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-telephone text-primary me-2"></i>
+                            <strong>Police</strong>
+                        </div>
+                        <span class="badge bg-primary fs-6">100</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-hospital text-success me-2"></i>
+                            <strong>Ambulance</strong>
+                        </div>
+                        <span class="badge bg-success fs-6">108</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <i class="bi bi-fire text-danger me-2"></i>
+                            <strong>Fire Services</strong>
+                        </div>
+                        <span class="badge bg-danger fs-6">101</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.team-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.team-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 1rem 3rem rgba(0,0,0,.175) !important;
+}
+.avatar-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const map = L.map('contactMap').setView([28.6139, 77.2090], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    
+    L.marker([28.6139, 77.2090]).addTo(map)
+        .bindPopup('<b>Mining Safety Research Center</b><br>New Delhi, India')
+        .openPopup();
+});
+</script>
+{% endblock %}

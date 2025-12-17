@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+
+{% block title %}Prediction - Rockfall Prediction System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up-arrow"></i> Rockfall Risk Prediction</h2>
+        <p class="text-muted">Enter geotechnical parameters or upload a site image for AI-based risk assessment</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#manualTab">
+                            <i class="bi bi-sliders"></i> Manual Input
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#imageTab">
+                            <i class="bi bi-image"></i> Image Analysis
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="manualTab">
+                        <form method="POST" action="{{ url_for('prediction') }}">
+                            <input type="hidden" name="mode" value="manual">
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-cloud-rain"></i> Rainfall Intensity (mm/hour)
+                                </label>
+                                <input type="number" class="form-control" name="rainfall_intensity" 
+                                       min="0" max="100" step="0.1" value="25" required>
+                                <small class="text-muted">0-100 mm/hour</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-triangle"></i> Slope Angle (degrees)
+                                </label>
+                                <input type="number" class="form-control" name="slope_angle" 
+                                       min="15" max="85" step="0.1" value="45" required>
+                                <small class="text-muted">15-85 degrees</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-droplet"></i> Soil Moisture Content (%)
+                                </label>
+                                <input type="number" class="form-control" name="soil_moisture" 
+                                       min="10" max="90" step="0.1" value="40" required>
+                                <small class="text-muted">10-90%</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-thermometer-half"></i> Ambient Temperature (°C)
+                                </label>
+                                <input type="number" class="form-control" name="temperature" 
+                                       min="-5" max="45" step="0.1" value="25" required>
+                                <small class="text-muted">-5 to 45°C</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-activity"></i> Seismic Vibration Magnitude
+                                </label>
+                                <input type="number" class="form-control" name="seismic_magnitude" 
+                                       min="0" max="6" step="0.1" value="1.5" required>
+                                <small class="text-muted">0-6 magnitude</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-layers"></i> Rock/Soil Type
+                                </label>
+                                <select class="form-select" name="rock_type" required>
+                                    <option value="0">Granite (Hard Rock)</option>
+                                    <option value="1">Sandstone (Medium)</option>
+                                    <option value="2" selected>Shale (Soft)</option>
+                                    <option value="3">Clay-rich Soil</option>
+                                    <option value="4">Loose Overburden</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    <i class="bi bi-arrows-expand"></i> Surface Deformation Rate (mm/day)
+                                </label>
+                                <input type="number" class="form-control" name="deformation_rate" 
+                                       min="0" max="50" step="0.1" value="5" required>
+                                <small class="text-muted">0-50 mm/day</small>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                <i class="bi bi-cpu"></i> Analyze Risk
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="tab-pane fade" id="imageTab">
+                        <form method="POST" action="{{ url_for('prediction') }}" enctype="multipart/form-data">
+                            <input type="hidden" name="mode" value="image">
+                            
+                            <div class="mb-4">
+                                <label class="form-label">
+                                    <i class="bi bi-upload"></i> Upload Site/Slope Image
+                                </label>
+                                <div class="upload-area border rounded p-5 text-center" id="uploadArea">
+                                    <i class="bi bi-cloud-arrow-up display-3 text-muted"></i>
+                                    <p class="mt-3">Drag & drop an image here or click to browse</p>
+                                    <input type="file" class="form-control" name="site_image" id="siteImage" 
+                                           accept="image/*" required style="display: none;">
+                                    <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('siteImage').click()">
+                                        Select Image
+                                    </button>
+                                </div>
+                                <div id="imagePreview" class="mt-3 text-center d-none">
+                                    <img id="previewImg" class="img-fluid rounded" style="max-height: 300px;">
+                                    <p class="mt-2 text-success"><i class="bi bi-check-circle"></i> Image selected</p>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle"></i> 
+                                <strong>Image Analysis Mode:</strong> Upload a clear photo of the mine slope or site. 
+                                Our AI will analyze visual features like slope angle, surface texture, and potential hazard indicators.
+                            </div>
+                            
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                <i class="bi bi-image"></i> Analyze Image
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        {% if result %}
+        <div class="card shadow-sm border-{% if result.risk_level == 'Low' %}success{% elif result.risk_level == 'Moderate' %}warning{% else %}danger{% endif %}">
+            <div class="card-header bg-{% if result.risk_level == 'Low' %}success{% elif result.risk_level == 'Moderate' %}warning{% else %}danger{% endif %} text-{% if result.risk_level == 'Moderate' %}dark{% else %}white{% endif %}">
+                <h4 class="mb-0">
+                    <i class="bi bi-{% if result.risk_level == 'Low' %}check-circle{% elif result.risk_level == 'Moderate' %}exclamation-circle{% else %}exclamation-triangle{% endif %}"></i>
+                    Risk Assessment Result
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-4">
+                    <div class="col-4">
+                        <div class="border rounded p-3">
+                            <h6 class="text-muted">Risk Level</h6>
+                            <h3 class="text-{% if result.risk_level == 'Low' %}success{% elif result.risk_level == 'Moderate' %}warning{% else %}danger{% endif %}">
+                                {{ result.risk_level }}
+                            </h3>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded p-3">
+                            <h6 class="text-muted">Slope Nature</h6>
+                            <h5>{{ result.slope_nature }}</h5>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded p-3">
+                            <h6 class="text-muted">Danger Zone</h6>
+                            <h5>{{ result.danger_distance }}</h5>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="bi bi-file-text"></i> Risk Explanation</h5>
+                    <p>{{ result.explanation }}</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="bi bi-clock"></i> Estimated Timeframe</h5>
+                    <div class="alert alert-{% if result.risk_level == 'Low' %}info{% elif result.risk_level == 'Moderate' %}warning{% else %}danger{% endif %}">
+                        {{ result.timeframe }}
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="bi bi-shield-check"></i> Preventive Solutions</h5>
+                    <ul class="list-group">
+                        {% for solution in result.solutions %}
+                        <li class="list-group-item">
+                            <i class="bi bi-check2 text-success"></i> {{ solution }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="bi bi-lightbulb"></i> Awareness</h5>
+                    <p class="alert alert-secondary">{{ result.awareness }}</p>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><i class="bi bi-exclamation-diamond"></i> Precautions</h5>
+                    <ul class="list-group list-group-flush">
+                        {% for precaution in result.precautions %}
+                        <li class="list-group-item">
+                            <i class="bi bi-arrow-right-circle text-primary"></i> {{ precaution }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <h5><i class="bi bi-bar-chart"></i> Risk Probabilities</h5>
+                    <div class="progress mb-2" style="height: 25px;">
+                        <div class="progress-bar bg-success" style="width: {{ result.probabilities.Low * 100 }}%">
+                            Low {{ "%.1f" | format(result.probabilities.Low * 100) }}%
+                        </div>
+                        <div class="progress-bar bg-warning" style="width: {{ result.probabilities.Moderate * 100 }}%">
+                            Mod {{ "%.1f" | format(result.probabilities.Moderate * 100) }}%
+                        </div>
+                        <div class="progress-bar bg-danger" style="width: {{ result.probabilities.High * 100 }}%">
+                            High {{ "%.1f" | format(result.probabilities.High * 100) }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-sm bg-light">
+            <div class="card-body text-center py-5">
+                <i class="bi bi-graph-up display-1 text-muted"></i>
+                <h4 class="mt-3">No Prediction Yet</h4>
+                <p class="text-muted">Enter parameters or upload an image to get AI-based risk assessment</p>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm mt-4">
+            <div class="card-header">
+                <i class="bi bi-geo-alt"></i> Top 10 Rockfall-Prone Regions in India
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm" id="proneRegionsTable">
+                        <thead>
+                            <tr>
+                                <th>Region</th>
+                                <th>State</th>
+                                <th>Risk Factors</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('siteImage').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('previewImg').src = e.target.result;
+            document.getElementById('imagePreview').classList.remove('d-none');
+            document.getElementById('uploadArea').classList.add('d-none');
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+const uploadArea = document.getElementById('uploadArea');
+uploadArea.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('border-primary');
+});
+uploadArea.addEventListener('dragleave', function() {
+    this.classList.remove('border-primary');
+});
+uploadArea.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('border-primary');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+        document.getElementById('siteImage').files = e.dataTransfer.files;
+        document.getElementById('siteImage').dispatchEvent(new Event('change'));
+    }
+});
+
+fetch('/api/regions')
+    .then(res => res.json())
+    .then(regions => {
+        const tbody = document.querySelector('#proneRegionsTable tbody');
+        if (tbody) {
+            regions.forEach(r => {
+                tbody.innerHTML += `<tr>
+                    <td><strong>${r.region}</strong></td>
+                    <td>${r.state}</td>
+                    <td><small>${r.risk_factors}</small></td>
+                </tr>`;
+            });
+        }
+    });
+
+{% if result and result.risk_level == 'High' %}
+const alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+document.getElementById('alertModalBody').innerHTML = `
+    <p class="lead">{{ result.explanation }}</p>
+    <hr>
+    <p><strong>Immediate Actions Required:</strong></p>
+    <ul>
+        {% for solution in result.solutions %}
+        <li>{{ solution }}</li>
+        {% endfor %}
+    </ul>
+`;
+alertModal.show();
+{% endif %}
+</script>
+{% endblock %}

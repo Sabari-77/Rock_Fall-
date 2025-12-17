@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Up - Rockfall Prediction System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-lg border-0 my-4">
+            <div class="card-header bg-success text-white text-center py-4">
+                <i class="bi bi-person-plus display-4"></i>
+                <h3 class="mt-2 mb-0">Create Account</h3>
+                <p class="mb-0 opacity-75">Join the Rockfall Alert System</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('signup') }}" enctype="multipart/form-data">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="name" class="form-label">
+                                <i class="bi bi-person"></i> Full Name
+                            </label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   placeholder="Enter your full name" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="age" class="form-label">
+                                <i class="bi bi-calendar"></i> Age
+                            </label>
+                            <input type="number" class="form-control" id="age" name="age" 
+                                   min="18" max="100" placeholder="Your age" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope"></i> Email Address
+                        </label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="Enter your email" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="contact" class="form-label">
+                                <i class="bi bi-phone"></i> Contact Number
+                            </label>
+                            <input type="tel" class="form-control" id="contact" name="contact" 
+                                   placeholder="+91 XXXXX XXXXX" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="occupation" class="form-label">
+                                <i class="bi bi-briefcase"></i> Occupation
+                            </label>
+                            <select class="form-select" id="occupation" name="occupation" required>
+                                <option value="">Select occupation</option>
+                                <option value="Mining Engineer">Mining Engineer</option>
+                                <option value="Geologist">Geologist</option>
+                                <option value="Safety Officer">Safety Officer</option>
+                                <option value="Site Supervisor">Site Supervisor</option>
+                                <option value="Environmental Specialist">Environmental Specialist</option>
+                                <option value="Researcher">Researcher</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="profile_image" class="form-label">
+                            <i class="bi bi-camera"></i> Profile Image (Optional)
+                        </label>
+                        <input type="file" class="form-control" id="profile_image" name="profile_image" 
+                               accept="image/*">
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="password" class="form-label">
+                                <i class="bi bi-lock"></i> Password
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password" 
+                                   placeholder="Create password" minlength="6" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="confirm_password" class="form-label">
+                                <i class="bi bi-lock-fill"></i> Confirm Password
+                            </label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                                   placeholder="Confirm password" minlength="6" required>
+                        </div>
+                    </div>
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            I agree to the Terms of Service and Privacy Policy
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-lg w-100 mb-3">
+                        <i class="bi bi-person-plus"></i> Create Account
+                    </button>
+                </form>
+                <hr>
+                <p class="text-center mb-0">
+                    Already have an account? <a href="{{ url_for('login') }}" class="text-decoration-none">Sign In</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelector('form').addEventListener('submit', function(e) {
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirm_password').value;
+    
+    if (password !== confirmPassword) {
+        e.preventDefault();
+        alert('Passwords do not match!');
+    }
+});
+</script>
+{% endblock %}

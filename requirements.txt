@@ -1,0 +1,11 @@
+flask
+scikit-learn
+pandas
+numpy
+pillow
+werkzeug
+reportlab
+openpyxl
+python-docx
+joblib
+scipy
