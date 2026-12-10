@@ -29,8 +29,9 @@ def ensure_directories():
 
 def init_database():
     os.makedirs('data', exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     c = conn.cursor()
+    c.execute("PRAGMA journal_mode=WAL;")
 
     c.execute('''CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,48 +76,43 @@ def init_database():
         FOREIGN KEY (prediction_id) REFERENCES predictions(id)
     )''')
 
-    # Seed Admin user if missing
-    c.execute("SELECT id FROM users WHERE email = ?", (ADMIN_EMAIL,))
-    if not c.fetchone():
-        c.execute(
-            '''INSERT INTO users (name, email, password_hash, is_admin, occupation)
-               VALUES (?, ?, ?, 1, ?)''',
-            ('Admin', ADMIN_EMAIL, generate_password_hash(ADMIN_PASSWORD), 'System Administrator')
-        )
+    # Seed Admin user safely (idempotent across concurrent workers)
+    c.execute(
+        '''INSERT OR IGNORE INTO users (name, email, password_hash, is_admin, occupation)
+           VALUES (?, ?, ?, 1, ?)''',
+        ('Admin', ADMIN_EMAIL, generate_password_hash(ADMIN_PASSWORD), 'System Administrator')
+    )
 
-    # Seed Demo Geotechnical Engineer account if missing so visitors can test immediately
-    c.execute("SELECT id FROM users WHERE email = ?", (DEMO_EMAIL,))
-    demo_row = c.fetchone()
-    if not demo_row:
-        c.execute(
-            '''INSERT INTO users (name, age, email, contact, occupation, password_hash, is_admin)
-               VALUES (?, ?, ?, ?, ?, ?, 0)''',
-            ('Arjun Mehta', 32, DEMO_EMAIL, '+91 98765 43210', 'Mining Engineer', generate_password_hash(DEMO_PASSWORD))
-        )
-        demo_id = c.lastrowid
+    # Seed Demo Geotechnical Engineer account safely
+    c.execute(
+        '''INSERT OR IGNORE INTO users (name, age, email, contact, occupation, password_hash, is_admin)
+           VALUES (?, ?, ?, ?, ?, ?, 0)''',
+        ('Arjun Mehta', 32, DEMO_EMAIL, '+91 98765 43210', 'Mining Engineer', generate_password_hash(DEMO_PASSWORD))
+    )
 
-        # Seed starter predictions for demo experience when predictions table is empty
-        if c.execute("SELECT COUNT(*) FROM predictions").fetchone()[0] == 0:
-            starter = [
-                (demo_id, 'Low', 'Stable', '> 500 meters', 'manual', 10.0, 24.0, 22.0, 22.0, 0.3, 0, 2.0),
-                (demo_id, 'Moderate', 'Semi-Unstable', '100-500 meters', 'manual', 45.0, 48.0, 52.0, 27.0, 1.8, 2, 12.0),
-                (demo_id, 'High', 'Critical', '< 100 meters', 'manual', 82.0, 74.0, 78.0, 31.0, 4.2, 4, 34.0),
-            ]
-            c.executemany(
-                '''INSERT INTO predictions
-                   (user_id, risk_level, slope_nature, danger_distance, input_mode,
-                    rainfall_intensity, slope_angle, soil_moisture, temperature,
-                    seismic_magnitude, rock_type, deformation_rate)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
-                starter
-            )
-            high_pred_id = c.lastrowid
-            c.execute(
-                '''INSERT INTO alerts (user_id, prediction_id, alert_type, message)
-                   VALUES (?, ?, ?, ?)''',
-                (demo_id, high_pred_id, 'HIGH_RISK',
-                 'CRITICAL ALERT: High rockfall risk detected at Sector B Bench! Immediate evacuation advised.')
-            )
+    demo_row = c.execute("SELECT id FROM users WHERE email = ?", (DEMO_EMAIL,)).fetchone()
+    if demo_row and c.execute("SELECT COUNT(*) FROM predictions").fetchone()[0] == 0:
+        demo_id = demo_row[0]
+        starter = [
+            (demo_id, 'Low', 'Stable', '> 500 meters', 'manual', 10.0, 24.0, 22.0, 22.0, 0.3, 0, 2.0),
+            (demo_id, 'Moderate', 'Semi-Unstable', '100-500 meters', 'manual', 45.0, 48.0, 52.0, 27.0, 1.8, 2, 12.0),
+            (demo_id, 'High', 'Critical', '< 100 meters', 'manual', 82.0, 74.0, 78.0, 31.0, 4.2, 4, 34.0),
+        ]
+        c.executemany(
+            '''INSERT INTO predictions
+               (user_id, risk_level, slope_nature, danger_distance, input_mode,
+                rainfall_intensity, slope_angle, soil_moisture, temperature,
+                seismic_magnitude, rock_type, deformation_rate)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+            starter
+        )
+        high_pred_id = c.lastrowid
+        c.execute(
+            '''INSERT INTO alerts (user_id, prediction_id, alert_type, message)
+               VALUES (?, ?, ?, ?)''',
+            (demo_id, high_pred_id, 'HIGH_RISK',
+             'CRITICAL ALERT: High rockfall risk detected at Sector B Bench! Immediate evacuation advised.')
+        )
 
     conn.commit()
     conn.close()
@@ -150,7 +146,7 @@ def allowed_file(filename):
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=30.0)
     conn.row_factory = sqlite3.Row
     return conn
 
