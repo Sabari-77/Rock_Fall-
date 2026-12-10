@@ -1,57 +1,100 @@
 {% extends "base.html" %}
 
-{% block title %}Login - Rockfall Prediction System{% endblock %}
+{% block title %}Sign In - Rockfall AI System{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center min-vh-75">
-    <div class="col-md-5 col-lg-4">
-        <div class="card shadow-lg border-0 mt-5">
-            <div class="card-header bg-primary text-white text-center py-4">
-                <i class="bi bi-shield-lock display-4"></i>
-                <h3 class="mt-2 mb-0">Welcome Back</h3>
-                <p class="mb-0 opacity-75">Sign in to continue</p>
-            </div>
-            <div class="card-body p-4">
-                <form method="POST" action="{{ url_for('login') }}">
-                    <div class="mb-3">
-                        <label for="email" class="form-label">
-                            <i class="bi bi-envelope"></i> Email Address
-                        </label>
-                        <input type="email" class="form-control form-control-lg" id="email" name="email" 
-                               placeholder="Enter your email" required>
+<div class="row justify-content-center align-items-center py-3 py-lg-4">
+    <div class="col-xl-10 col-lg-11">
+        <div class="card border-0 shadow-lg overflow-hidden">
+            <div class="row g-0">
+                <!-- Left Geotechnical Showcase Panel -->
+                <div class="col-lg-6 text-white p-4 p-lg-5 d-flex flex-column justify-content-between"
+                     style="background: linear-gradient(155deg, rgba(11, 19, 41, 0.94) 0%, rgba(30, 58, 138, 0.88) 100%), url('https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?w=900&auto=format&fit=crop&q=80') center/cover no-repeat;">
+                    <div>
+                        <span class="status-live-pill mb-3">
+                            <span class="status-dot"></span> AI Slope Monitoring Active
+                        </span>
+                        <h2 class="fw-bold mb-2">Rockfall AI Prediction &amp; Early Warning</h2>
+                        <p class="text-white-50 mb-4">
+                            Machine-learning geotechnical safety platform for open-pit mines. Assess slope stability using sensor readings or site photography in seconds.
+                        </p>
+
+                        <div class="d-flex flex-column gap-2 mb-4">
+                            <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                                <i class="bi bi-cpu text-warning fs-5"></i>
+                                <span class="small">RandomForest ML Classifier across 7 Geotechnical Metrics</span>
+                            </div>
+                            <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                                <i class="bi bi-camera text-info fs-5"></i>
+                                <span class="small">Sobel Edge &amp; Gradient Vision Image Risk Analyzer</span>
+                            </div>
+                            <div class="p-2 px-3 rounded-3 d-flex align-items-center gap-2" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);">
+                                <i class="bi bi-geo-alt text-success fs-5"></i>
+                                <span class="small">Interactive India Open-Pit Mine GIS Hazard Map</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="mb-4">
-                        <label for="password" class="form-label">
-                            <i class="bi bi-lock"></i> Password
-                        </label>
-                        <div class="input-group">
-                            <input type="password" class="form-control form-control-lg" id="password" name="password" 
-                                   placeholder="Enter your password" required>
-                            <button class="btn btn-outline-secondary" type="button" id="togglePassword">
-                                <i class="bi bi-eye"></i>
+
+                    <div class="p-3 rounded-3" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35);">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="small fw-bold text-warning text-uppercase">Quick Explorer Access</div>
+                                <div class="small text-white-50 mono-value">demo@rockfall.ai / demo@1234</div>
+                            </div>
+                            <button type="button" class="btn btn-warning btn-sm fw-bold text-dark rounded-pill px-3" onclick="fillDemoLogin()">
+                                <i class="bi bi-lightning-fill"></i> Fill Demo
                             </button>
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
-                        <i class="bi bi-box-arrow-in-right"></i> Sign In
-                    </button>
-                </form>
-                <hr>
-                <p class="text-center mb-0">
-                    Don't have an account? <a href="{{ url_for('signup') }}" class="text-decoration-none">Create Account</a>
-                </p>
+                </div>
+
+                <!-- Right Sign In Form -->
+                <div class="col-lg-6 p-4 p-lg-5 d-flex flex-column justify-content-center">
+                    <div class="mb-4">
+                        <h3 class="fw-bold mb-1">Sign In to Terminal</h3>
+                        <p class="text-muted small mb-0">Access your geotechnical risk dashboard &amp; alert logs</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+                        <div class="mb-3">
+                            <label for="email" class="form-label fw-semibold small text-uppercase text-muted">
+                                <i class="bi bi-envelope me-1"></i> Email Address
+                            </label>
+                            <input type="email" class="form-control form-control-lg" id="email" name="email"
+                                   placeholder="engineer@company.com" required autocomplete="email">
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="password" class="form-label fw-semibold small text-uppercase text-muted">
+                                <i class="bi bi-lock me-1"></i> Password
+                            </label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-lg" id="password" name="password"
+                                       placeholder="Enter your password" required>
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Toggle password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mb-3 shadow-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                        </button>
+                    </form>
+
+                    <hr>
+                    <p class="text-center mb-0 small">
+                        New safety engineer or researcher?
+                        <a href="{{ url_for('signup') }}" class="text-decoration-none fw-bold">Create an Account</a>
+                    </p>
+                </div>
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
 
-<style>
-.min-vh-75 {
-    min-height: 75vh;
-    align-items: center;
-}
-</style>
-
+{% block extra_js %}
 <script>
 document.getElementById('togglePassword').addEventListener('click', function() {
     const passwordInput = document.getElementById('password');
@@ -64,5 +107,10 @@ document.getElementById('togglePassword').addEventListener('click', function() {
         icon.classList.replace('bi-eye-slash', 'bi-eye');
     }
 });
+
+function fillDemoLogin() {
+    document.getElementById('email').value = 'demo@rockfall.ai';
+    document.getElementById('password').value = 'demo@1234';
+}
 </script>
 {% endblock %}

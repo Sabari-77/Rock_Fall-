@@ -1,182 +1,268 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - Rockfall Prediction System{% endblock %}
+{% block title %}Dashboard - Rockfall AI System{% endblock %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h2 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard</h2>
+{% set low_count = 0 %}
+{% set moderate_count = 0 %}
+{% set high_count = 0 %}
+{% for stat in stats %}
+    {% if stat.risk_level == 'Low' %}
+        {% set low_count = stat.count %}
+    {% elif stat.risk_level == 'Moderate' %}
+        {% set moderate_count = stat.count %}
+    {% elif stat.risk_level == 'High' %}
+        {% set high_count = stat.count %}
+    {% endif %}
+{% endfor %}
+{% set total_count = low_count + moderate_count + high_count %}
+
+<!-- Executive Hero Banner -->
+<div class="hero-banner mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index: 2;">
+        <div>
+            <span class="status-live-pill mb-2"><span class="status-dot"></span> AI Geotechnical Engine Ready</span>
+            <h2 class="fw-bold mb-1">Welcome back, {{ user.name }}</h2>
+            <p class="mb-0 text-white-50 small">{{ user.occupation or 'Geotechnical Safety Operator' }} &bull; Real-time slope hazard monitoring &amp; analytics</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('prediction') }}" class="btn btn-warning fw-bold text-dark px-3">
+                <i class="bi bi-cpu me-1"></i> Run New Prediction
+            </a>
+            <a href="{{ url_for('reports') }}" class="btn btn-outline-light px-3">
+                <i class="bi bi-download me-1"></i> Export Reports
+            </a>
+        </div>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm h-100">
+<!-- Active High-Risk Alerts -->
+{% if alerts %}
+<div class="card border-danger shadow-sm mb-4">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bell-fill me-2 high-risk-alert"></i> Active High-Risk Alerts ({{ alerts | length }})</span>
+    </div>
+    <div class="card-body py-3">
+        {% for alert in alerts %}
+        <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                <strong>{{ alert.message }}</strong>
+                <span class="text-muted small ms-2">{{ alert.created_at[:16] if alert.created_at else '' }}</span>
+            </div>
+            <button class="btn btn-sm btn-outline-danger mark-read" data-id="{{ alert.id }}">
+                <i class="bi bi-check2 me-1"></i> Acknowledge
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- KPI Summary Cards + Profile -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-3 col-md-6">
+        <div class="kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Total Assessments</div>
+                    <div class="kpi-value mt-1">{{ total_count }}</div>
+                </div>
+                <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-clipboard-data"></i></div>
+            </div>
+            <div class="small text-muted"><i class="bi bi-person-badge me-1"></i> {{ user.email }}</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Low Risk (Stable)</div>
+                    <div class="kpi-value text-success mt-1">{{ low_count }}</div>
+                </div>
+                <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-check-circle-fill"></i></div>
+            </div>
+            <div class="small text-success fw-semibold">Danger zone &gt; 500m</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Moderate Risk</div>
+                    <div class="kpi-value text-warning mt-1">{{ moderate_count }}</div>
+                </div>
+                <div class="kpi-icon-box bg-warning bg-opacity-10 text-warning"><i class="bi bi-exclamation-circle-fill"></i></div>
+            </div>
+            <div class="small text-warning fw-semibold">Daily checks advised</div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+        <div class="kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">High Risk (Critical)</div>
+                    <div class="kpi-value text-danger mt-1">{{ high_count }}</div>
+                </div>
+                <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle-fill"></i></div>
+            </div>
+            <div class="small text-danger fw-semibold">Immediate evacuation trigger</div>
+        </div>
+    </div>
+</div>
+
+<!-- Profile, Charts & AI Model Transparency -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-person-vcard me-2 text-primary"></i> Operator Profile</div>
             <div class="card-body text-center">
                 {% if user.profile_image %}
-                    <img src="{{ url_for('static', filename='uploads/' + user.profile_image) }}" 
-                         alt="Profile" class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
+                    <img src="{{ url_for('static', filename='uploads/' + user.profile_image) }}"
+                         alt="Profile" class="rounded-circle mb-3 shadow-sm" style="width: 96px; height: 96px; object-fit: cover;">
                 {% else %}
-                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                         style="width: 120px; height: 120px; font-size: 3rem;">
-                        {{ user.name[0] | upper }}
+                    <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
+                         style="width: 96px; height: 96px; font-size: 2.3rem; font-weight: 800;">
+                        {{ (user.name[0] | upper) if user.name else 'U' }}
                     </div>
                 {% endif %}
-                <h4>{{ user.name }}</h4>
-                <p class="text-muted">{{ user.occupation or 'User' }}</p>
+                <h5 class="fw-bold mb-0">{{ user.name }}</h5>
+                <p class="text-muted small mb-3">{{ user.occupation or 'Geotechnical Specialist' }}</p>
                 <hr>
-                <div class="text-start">
-                    <p><i class="bi bi-envelope"></i> {{ user.email }}</p>
-                    <p><i class="bi bi-phone"></i> {{ user.contact or 'Not provided' }}</p>
-                    <p><i class="bi bi-calendar"></i> Age: {{ user.age or 'N/A' }}</p>
-                    <p><i class="bi bi-clock"></i> Member since: {{ user.created_at[:10] if user.created_at else 'N/A' }}</p>
+                <div class="text-start small d-flex flex-column gap-2">
+                    <div><i class="bi bi-envelope text-primary me-2"></i> {{ user.email }}</div>
+                    <div><i class="bi bi-telephone text-success me-2"></i> {{ user.contact or 'Not provided' }}</div>
+                    <div><i class="bi bi-calendar3 text-info me-2"></i> Age: {{ user.age or 'N/A' }}</div>
+                    <div><i class="bi bi-clock-history text-secondary me-2"></i> Joined: {{ user.created_at[:10] if user.created_at else 'N/A' }}</div>
                 </div>
             </div>
         </div>
     </div>
-    
-    <div class="col-md-8">
-        <div class="row">
-            {% set low_count = 0 %}
-            {% set moderate_count = 0 %}
-            {% set high_count = 0 %}
-            {% for stat in stats %}
-                {% if stat.risk_level == 'Low' %}
-                    {% set low_count = stat.count %}
-                {% elif stat.risk_level == 'Moderate' %}
-                    {% set moderate_count = stat.count %}
-                {% elif stat.risk_level == 'High' %}
-                    {% set high_count = stat.count %}
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up me-2 text-primary"></i> Monthly Risk Trend</div>
+            <div class="card-body d-flex flex-column justify-content-center">
+                {% if predictions %}
+                    <canvas id="riskTrendChart" height="190"></canvas>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-bar-chart fs-1 opacity-50"></i>
+                        <p class="mt-2 mb-0 small">Run predictions to visualize monthly risk trends.</p>
+                    </div>
                 {% endif %}
-            {% endfor %}
-            
-            <div class="col-md-4 mb-3">
-                <div class="card bg-success text-white shadow-sm">
-                    <div class="card-body text-center">
-                        <i class="bi bi-check-circle display-4"></i>
-                        <h2 class="mt-2">{{ low_count }}</h2>
-                        <p class="mb-0">Low Risk</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <div class="card bg-warning text-dark shadow-sm">
-                    <div class="card-body text-center">
-                        <i class="bi bi-exclamation-circle display-4"></i>
-                        <h2 class="mt-2">{{ moderate_count }}</h2>
-                        <p class="mb-0">Moderate Risk</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4 mb-3">
-                <div class="card bg-danger text-white shadow-sm">
-                    <div class="card-body text-center">
-                        <i class="bi bi-exclamation-triangle display-4"></i>
-                        <h2 class="mt-2">{{ high_count }}</h2>
-                        <p class="mb-0">High Risk</p>
-                    </div>
-                </div>
             </div>
         </div>
-        
-        {% if alerts %}
-        <div class="card border-danger shadow-sm mb-3">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-bell-fill"></i> Active Alerts
+    </div>
+
+    <div class="col-lg-3">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-2 text-warning"></i> Distribution</div>
+            <div class="card-body d-flex flex-column justify-content-center">
+                {% if predictions %}
+                    <canvas id="riskPieChart"></canvas>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-pie-chart fs-1 opacity-50"></i>
+                        <p class="mt-2 mb-0 small">No chart data yet.</p>
+                    </div>
+                {% endif %}
             </div>
-            <div class="card-body">
-                {% for alert in alerts %}
-                <div class="alert alert-danger d-flex justify-content-between align-items-center mb-2">
-                    <span>{{ alert.message }}</span>
-                    <button class="btn btn-sm btn-outline-danger mark-read" data-id="{{ alert.id }}">
-                        <i class="bi bi-check"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Mine Map & AI Feature Importance -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> India Open-Pit Mines Hazard Map</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <select id="mineRiskFilter" class="form-select form-select-sm" style="width: auto;">
+                        <option value="ALL">All Risk Levels</option>
+                        <option value="High">High Risk Only</option>
+                        <option value="Moderate">Moderate Only</option>
+                        <option value="Low">Low Risk Only</option>
+                    </select>
+                    <button class="btn btn-sm btn-primary" id="getLocationBtn">
+                        <i class="bi bi-crosshair me-1"></i> My Location
                     </button>
                 </div>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-        
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <i class="bi bi-graph-up"></i> Risk Trend Analysis
-            </div>
-            <div class="card-body">
-                <canvas id="riskTrendChart" height="150"></canvas>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Risk Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="riskPieChart"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-geo-alt"></i> Mine Locations Map</span>
-                <button class="btn btn-sm btn-primary" id="getLocationBtn">
-                    <i class="bi bi-crosshair"></i> Get My Location
-                </button>
             </div>
             <div class="card-body p-0">
-                <div id="mineMap" style="height: 300px;"></div>
+                <div class="px-3 py-2 border-bottom map-legend">
+                    <span><span class="legend-dot bg-danger"></span> High Risk</span>
+                    <span><span class="legend-dot bg-warning"></span> Moderate Risk</span>
+                    <span><span class="legend-dot bg-success"></span> Low Risk</span>
+                </div>
+                <div id="mineMap" style="height: 310px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-cpu-fill text-primary me-1"></i> AI Model Diagnostics</span>
+                <span class="badge bg-success-subtle text-success border border-success" id="modelAccuracyBadge">Loading...</span>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">RandomForest feature contribution weights driving predictions:</p>
+                <div id="featureImportanceContainer" class="d-flex flex-column gap-2">
+                    <div class="text-muted small">Loading feature metrics...</div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-12">
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-clock-history"></i> Recent Predictions</span>
-                <a href="{{ url_for('prediction') }}" class="btn btn-primary btn-sm">
-                    <i class="bi bi-plus"></i> New Prediction
-                </a>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Risk Level</th>
-                                <th>Slope Nature</th>
-                                <th>Danger Distance</th>
-                                <th>Mode</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for pred in predictions %}
-                            <tr>
-                                <td>{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
-                                <td>
-                                    <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
-                                        {{ pred.risk_level }}
-                                    </span>
-                                </td>
-                                <td>{{ pred.slope_nature }}</td>
-                                <td>{{ pred.danger_distance }}</td>
-                                <td><span class="badge bg-secondary">{{ pred.input_mode }}</span></td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="5" class="text-center text-muted">No predictions yet. <a href="{{ url_for('prediction') }}">Make your first prediction</a></td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+<!-- Recent Predictions -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history me-1 text-primary"></i> Recent Risk Assessments</span>
+        <a href="{{ url_for('prediction') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i> New Prediction
+        </a>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Date &amp; Time</th>
+                        <th>Risk Level</th>
+                        <th>Slope Nature</th>
+                        <th>Danger Distance</th>
+                        <th>Slope Angle</th>
+                        <th>Rainfall</th>
+                        <th>Mode</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in predictions %}
+                    <tr>
+                        <td class="ps-3 mono-value">{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
+                        <td>
+                            <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                {{ pred.risk_level }}
+                            </span>
+                        </td>
+                        <td>{{ pred.slope_nature }}</td>
+                        <td>{{ pred.danger_distance }}</td>
+                        <td>{{ "%.1f"|format(pred.slope_angle) if pred.slope_angle is not none else 'N/A' }}°</td>
+                        <td>{{ "%.1f"|format(pred.rainfall_intensity) if pred.rainfall_intensity is not none else 'N/A' }} mm/h</td>
+                        <td><span class="badge bg-secondary">{{ pred.input_mode }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">
+                            No predictions recorded yet. <a href="{{ url_for('prediction') }}">Run your first risk assessment</a>.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -186,98 +272,144 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const statsData = {{ stats | tojson | safe if stats else '[]' }};
-    
+    const monthlyData = {{ monthly_stats | tojson | safe if monthly_stats else '[]' }};
+
     const riskCounts = { Low: 0, Moderate: 0, High: 0 };
     statsData.forEach(s => {
-        if (s.risk_level in riskCounts) {
-            riskCounts[s.risk_level] = s.count;
-        }
+        if (s.risk_level in riskCounts) riskCounts[s.risk_level] = s.count;
     });
-    
-    new Chart(document.getElementById('riskPieChart'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Low Risk', 'Moderate Risk', 'High Risk'],
-            datasets: [{
-                data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
-                backgroundColor: ['#198754', '#ffc107', '#dc3545']
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: {
-                legend: { position: 'bottom' }
+
+    const pieEl = document.getElementById('riskPieChart');
+    if (pieEl) {
+        new Chart(pieEl, {
+            type: 'doughnut',
+            data: {
+                labels: ['Low', 'Moderate', 'High'],
+                datasets: [{
+                    data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '62%',
+                plugins: { legend: { position: 'bottom' } }
             }
-        }
-    });
-    
-    const monthlyData = {{ monthly_stats | tojson | safe if monthly_stats else '[]' }};
-    const months = [...new Set(monthlyData.map(d => d.month))].slice(0, 6).reverse();
-    
-    const trendData = {
-        Low: months.map(m => {
-            const found = monthlyData.find(d => d.month === m && d.risk_level === 'Low');
+        });
+    }
+
+    const trendEl = document.getElementById('riskTrendChart');
+    if (trendEl) {
+        const months = [...new Set(monthlyData.map(d => d.month))].slice(0, 6).reverse();
+        const getVal = (m, lvl) => {
+            const found = monthlyData.find(d => d.month === m && d.risk_level === lvl);
             return found ? found.count : 0;
-        }),
-        Moderate: months.map(m => {
-            const found = monthlyData.find(d => d.month === m && d.risk_level === 'Moderate');
-            return found ? found.count : 0;
-        }),
-        High: months.map(m => {
-            const found = monthlyData.find(d => d.month === m && d.risk_level === 'High');
-            return found ? found.count : 0;
-        })
-    };
-    
-    new Chart(document.getElementById('riskTrendChart'), {
-        type: 'line',
-        data: {
-            labels: months,
-            datasets: [
-                { label: 'Low', data: trendData.Low, borderColor: '#198754', tension: 0.3 },
-                { label: 'Moderate', data: trendData.Moderate, borderColor: '#ffc107', tension: 0.3 },
-                { label: 'High', data: trendData.High, borderColor: '#dc3545', tension: 0.3 }
-            ]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { position: 'bottom' } }
-        }
-    });
-    
+        };
+
+        new Chart(trendEl, {
+            type: 'line',
+            data: {
+                labels: months,
+                datasets: [
+                    { label: 'Low', data: months.map(m => getVal(m, 'Low')), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', tension: 0.35, fill: true },
+                    { label: 'Moderate', data: months.map(m => getVal(m, 'Moderate')), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.12)', tension: 0.35, fill: true },
+                    { label: 'High', data: months.map(m => getVal(m, 'High')), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', tension: 0.35, fill: true }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    // Interactive Mine Map with filter
     const map = L.map('mineMap').setView([22.5, 82.5], 5);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
-    
+
+    let allMines = [];
+    const markerLayer = L.layerGroup().addTo(map);
+
+    function renderMines(filterLevel) {
+        markerLayer.clearLayers();
+        allMines
+            .filter(m => filterLevel === 'ALL' || m.risk === filterLevel)
+            .forEach(mine => {
+                const color = mine.risk === 'High' ? '#ef4444' : mine.risk === 'Moderate' ? '#f59e0b' : '#10b981';
+                L.circleMarker([mine.lat, mine.lng], {
+                    radius: 9,
+                    fillColor: color,
+                    color: '#0f172a',
+                    weight: 1.5,
+                    fillOpacity: 0.88
+                }).addTo(markerLayer).bindPopup(`<strong>${mine.name}</strong><br>${mine.state}<br>Risk Level: <b>${mine.risk}</b>`);
+            });
+    }
+
     fetch('/api/mines')
         .then(res => res.json())
         .then(mines => {
-            mines.forEach(mine => {
-                const color = mine.risk === 'High' ? 'red' : mine.risk === 'Moderate' ? 'orange' : 'green';
-                L.circleMarker([mine.lat, mine.lng], {
-                    radius: 10,
-                    fillColor: color,
-                    color: '#333',
-                    weight: 1,
-                    fillOpacity: 0.8
-                }).addTo(map).bindPopup(`<b>${mine.name}</b><br>${mine.state}<br>Risk: ${mine.risk}`);
-            });
+            allMines = mines;
+            renderMines('ALL');
         });
-    
+
+    document.getElementById('mineRiskFilter').addEventListener('change', function() {
+        renderMines(this.value);
+    });
+
     document.getElementById('getLocationBtn').addEventListener('click', function() {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(pos) {
                 const lat = pos.coords.latitude;
                 const lng = pos.coords.longitude;
                 map.setView([lat, lng], 10);
-                L.marker([lat, lng]).addTo(map).bindPopup('Your Location').openPopup();
+                L.marker([lat, lng]).addTo(map).bindPopup('Your Current Location').openPopup();
             }, function() {
-                alert('Unable to get your location');
+                showAlert('Unable to detect your location. Please enable browser location access.', 'warning');
             });
         }
     });
-    
+
+    // AI Model Feature Importance
+    fetch('/api/metrics')
+        .then(res => res.json())
+        .then(metrics => {
+            const acc = ((metrics.accuracy || 0) * 100).toFixed(1);
+            document.getElementById('modelAccuracyBadge').textContent = `Accuracy: ${acc}%`;
+
+            const labelsMap = {
+                rainfall_intensity: 'Rainfall Intensity',
+                slope_angle: 'Slope Angle',
+                soil_moisture: 'Soil Moisture',
+                temperature: 'Temperature',
+                seismic_magnitude: 'Seismic Magnitude',
+                rock_type: 'Rock Strata Type',
+                deformation_rate: 'Deformation Rate'
+            };
+
+            const entries = Object.entries(metrics.feature_importance || {}).sort((a, b) => b[1] - a[1]);
+            const container = document.getElementById('featureImportanceContainer');
+            container.innerHTML = entries.map(([key, val]) => {
+                const pct = (val * 100).toFixed(1);
+                return `
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">${labelsMap[key] || key}</span>
+                            <span class="mono-value text-primary">${pct}%</span>
+                        </div>
+                        <div class="importance-bar-track">
+                            <div class="importance-bar-fill" style="width: ${Math.min(pct * 2.2, 100)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        })
+        .catch(() => {});
+
     document.querySelectorAll('.mark-read').forEach(btn => {
         btn.addEventListener('click', function() {
             const alertId = this.dataset.id;

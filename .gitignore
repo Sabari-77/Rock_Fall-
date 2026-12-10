@@ -49,5 +49,8 @@ static/uploads/*
 # Logs
 *.log
 
+# Replit local state
+.local/
+
 # UV/pip
 uv.lock

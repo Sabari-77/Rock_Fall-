@@ -1,97 +1,94 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard - Rockfall Prediction System{% endblock %}
+{% block title %}Admin Console - Rockfall AI System{% endblock %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <h2><i class="bi bi-speedometer2"></i> Admin Dashboard</h2>
-        <p class="text-muted">System monitoring and user management</p>
+<div class="hero-banner mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index: 2;">
+        <div>
+            <span class="status-live-pill mb-2"><span class="status-dot"></span> System Administrator Terminal</span>
+            <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-warning me-2"></i>Admin Monitoring Console</h2>
+            <p class="mb-0 text-white-50 small">Manage site operators, audit risk predictions, and export full system reports.</p>
+        </div>
+        <a href="{{ url_for('reports') }}" class="btn btn-warning fw-bold text-dark">
+            <i class="bi bi-file-earmark-bar-graph me-1"></i> Full Prediction Audit
+        </a>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-3">
-        <div class="card bg-primary text-white shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-uppercase opacity-75">Total Users</h6>
-                        <h2>{{ users | length }}</h2>
-                    </div>
-                    <i class="bi bi-people display-4 opacity-50"></i>
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Registered Users</div>
+                    <div class="kpi-value text-primary mt-1">{{ users | length }}</div>
                 </div>
+                <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-people"></i></div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card bg-info text-white shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-uppercase opacity-75">Total Predictions</h6>
-                        <h2>{{ total_predictions }}</h2>
-                    </div>
-                    <i class="bi bi-graph-up display-4 opacity-50"></i>
+    <div class="col-md-3 col-6">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Total Predictions</div>
+                    <div class="kpi-value text-info mt-1">{{ total_predictions }}</div>
                 </div>
+                <div class="kpi-icon-box bg-info bg-opacity-10 text-info"><i class="bi bi-graph-up"></i></div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card bg-warning text-dark shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-uppercase opacity-75">High Risk Alerts</h6>
-                        <h2>{{ alerts | length }}</h2>
-                    </div>
-                    <i class="bi bi-exclamation-triangle display-4 opacity-50"></i>
+    <div class="col-md-3 col-6">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">High-Risk Alerts</div>
+                    <div class="kpi-value text-danger mt-1">{{ alerts | length }}</div>
                 </div>
+                <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle"></i></div>
             </div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card bg-success text-white shadow-sm">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-uppercase opacity-75">Active Today</h6>
-                        <h2>{{ recent_predictions | length }}</h2>
-                    </div>
-                    <i class="bi bi-activity display-4 opacity-50"></i>
+    <div class="col-md-3 col-6">
+        <div class="kpi-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="text-muted small fw-bold text-uppercase">Recent Logs</div>
+                    <div class="kpi-value text-success mt-1">{{ recent_predictions | length }}</div>
                 </div>
+                <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-activity"></i></div>
             </div>
         </div>
     </div>
 </div>
 
-<div class="row mb-4">
+<div class="row g-4 mb-4">
     <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Risk Distribution
-            </div>
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-1 text-primary"></i> System Risk Distribution</div>
             <div class="card-body">
                 <canvas id="adminRiskChart"></canvas>
             </div>
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-header">
-                <i class="bi bi-download"></i> Download Reports
-            </div>
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-download me-1 text-success"></i> Export System Reports</div>
             <div class="card-body">
-                <p>Export system data for analysis:</p>
+                <p class="text-muted small">Download all user predictions across the platform:</p>
                 <div class="d-grid gap-2">
                     <a href="{{ url_for('download_report', format='csv') }}" class="btn btn-outline-primary">
-                        <i class="bi bi-file-earmark-csv"></i> Download CSV Report
+                        <i class="bi bi-file-earmark-csv me-1"></i> Download CSV Report
                     </a>
                     <a href="{{ url_for('download_report', format='pdf') }}" class="btn btn-outline-danger">
-                        <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
                     </a>
                     <a href="{{ url_for('download_report', format='excel') }}" class="btn btn-outline-success">
-                        <i class="bi bi-file-earmark-excel"></i> Download Excel Report
+                        <i class="bi bi-file-earmark-excel me-1"></i> Download Excel Report
+                    </a>
+                    <a href="{{ url_for('download_report', format='word') }}" class="btn btn-outline-info">
+                        <i class="bi bi-file-earmark-word me-1"></i> Download Word Report
                     </a>
                 </div>
             </div>
@@ -99,69 +96,63 @@
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-people"></i> User Management</span>
-                <input type="text" class="form-control w-25" id="userSearch" placeholder="Search users...">
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover" id="usersTable">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th>Occupation</th>
-                                <th>Contact</th>
-                                <th>Joined</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for user in users %}
-                            <tr data-id="{{ user.id }}">
-                                <td>{{ user.id }}</td>
-                                <td>{{ user.name }}</td>
-                                <td>{{ user.email }}</td>
-                                <td>{{ user.occupation or 'N/A' }}</td>
-                                <td>{{ user.contact or 'N/A' }}</td>
-                                <td>{{ user.created_at[:10] if user.created_at else 'N/A' }}</td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-primary edit-user" data-id="{{ user.id }}">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-danger delete-user" data-id="{{ user.id }}">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="7" class="text-center text-muted">No users found</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-people me-1 text-primary"></i> Operator &amp; User Management</span>
+        <input type="text" class="form-control form-control-sm" style="width: 220px;" id="userSearch" placeholder="Search users...">
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="usersTable">
+                <thead>
+                    <tr>
+                        <th class="ps-3">ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Occupation</th>
+                        <th>Contact</th>
+                        <th>Joined</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr data-id="{{ user.id }}">
+                        <td class="ps-3 mono-value">{{ user.id }}</td>
+                        <td class="fw-semibold">{{ user.name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.occupation or 'N/A' }}</td>
+                        <td>{{ user.contact or 'N/A' }}</td>
+                        <td class="mono-value">{{ user.created_at[:10] if user.created_at else 'N/A' }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary edit-user" data-id="{{ user.id }}" title="Edit user">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-user" data-id="{{ user.id }}" title="Delete user">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">No registered users yet</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
 
-<div class="row mb-4">
+<div class="row g-4 mb-4">
     <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <i class="bi bi-clock-history"></i> Recent Predictions
-            </div>
-            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                <table class="table table-sm">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-clock-history me-1 text-primary"></i> Recent User Predictions</div>
+            <div class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
-                            <th>User</th>
+                            <th class="ps-3">User</th>
                             <th>Risk</th>
                             <th>Date</th>
                         </tr>
@@ -169,14 +160,16 @@
                     <tbody>
                         {% for pred in recent_predictions %}
                         <tr>
-                            <td>{{ pred.name }}</td>
+                            <td class="ps-3">{{ pred.name }}</td>
                             <td>
                                 <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
                                     {{ pred.risk_level }}
                                 </span>
                             </td>
-                            <td>{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
+                            <td class="mono-value">{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
                         </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center text-muted py-3">No predictions yet</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -184,30 +177,26 @@
         </div>
     </div>
     <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-danger text-white">
-                <i class="bi bi-bell"></i> Alert History
-            </div>
-            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
-                <table class="table table-sm">
+        <div class="card">
+            <div class="card-header bg-danger text-white"><i class="bi bi-bell me-1"></i> High-Risk Alert History</div>
+            <div class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
+                <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
-                            <th>User</th>
-                            <th>Message</th>
+                            <th class="ps-3">User</th>
+                            <th>Alert</th>
                             <th>Date</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for alert in alerts %}
                         <tr>
-                            <td>{{ alert.name }}</td>
-                            <td><small>{{ alert.message[:50] }}...</small></td>
-                            <td>{{ alert.created_at[:16] if alert.created_at else 'N/A' }}</td>
+                            <td class="ps-3">{{ alert.name }}</td>
+                            <td><small>{{ alert.message[:55] }}...</small></td>
+                            <td class="mono-value">{{ alert.created_at[:16] if alert.created_at else 'N/A' }}</td>
                         </tr>
                         {% else %}
-                        <tr>
-                            <td colspan="3" class="text-center text-muted">No alerts</td>
-                        </tr>
+                        <tr><td colspan="3" class="text-center text-muted py-3">No alerts logged</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -220,21 +209,21 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Edit User</h5>
+                <h5 class="modal-title fw-bold">Edit User Details</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="editUserForm" method="POST">
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Name</label>
+                        <label class="form-label small fw-bold">Name</label>
                         <input type="text" class="form-control" name="name" id="editName" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Email</label>
+                        <label class="form-label small fw-bold">Email</label>
                         <input type="email" class="form-control" name="email" id="editEmail" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Occupation</label>
+                        <label class="form-label small fw-bold">Occupation</label>
                         <input type="text" class="form-control" name="occupation" id="editOccupation">
                     </div>
                 </div>
@@ -252,12 +241,11 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const riskStats = {{ risk_stats | tojson | safe if risk_stats else '[]' }};
-    
     const riskCounts = { Low: 0, Moderate: 0, High: 0 };
     riskStats.forEach(s => {
         if (s.risk_level in riskCounts) riskCounts[s.risk_level] = s.count;
     });
-    
+
     new Chart(document.getElementById('adminRiskChart'), {
         type: 'bar',
         data: {
@@ -265,46 +253,51 @@ document.addEventListener('DOMContentLoaded', function() {
             datasets: [{
                 label: 'Predictions',
                 data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
-                backgroundColor: ['#198754', '#ffc107', '#dc3545']
+                backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                borderRadius: 8
             }]
         },
         options: {
             responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
             plugins: { legend: { display: false } }
         }
     });
-    
+
     document.getElementById('userSearch').addEventListener('input', function() {
         const search = this.value.toLowerCase();
         document.querySelectorAll('#usersTable tbody tr').forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(search) ? '' : 'none';
+            row.style.display = row.textContent.toLowerCase().includes(search) ? '' : 'none';
         });
     });
-    
+
     document.querySelectorAll('.edit-user').forEach(btn => {
         btn.addEventListener('click', function() {
             const userId = this.dataset.id;
             fetch(`/admin/user/${userId}`)
                 .then(res => res.json())
                 .then(user => {
-                    document.getElementById('editName').value = user.name;
-                    document.getElementById('editEmail').value = user.email;
+                    document.getElementById('editName').value = user.name || '';
+                    document.getElementById('editEmail').value = user.email || '';
                     document.getElementById('editOccupation').value = user.occupation || '';
                     document.getElementById('editUserForm').action = `/admin/user/${userId}`;
                     new bootstrap.Modal(document.getElementById('editUserModal')).show();
                 });
         });
     });
-    
+
     document.querySelectorAll('.delete-user').forEach(btn => {
         btn.addEventListener('click', function() {
-            if (confirm('Are you sure you want to delete this user?')) {
+            if (confirm('Are you sure you want to delete this user and their predictions?')) {
                 const userId = this.dataset.id;
                 fetch(`/admin/user/${userId}`, { method: 'DELETE' })
                     .then(res => res.json())
-                    .then(() => {
-                        document.querySelector(`tr[data-id="${userId}"]`).remove();
+                    .then(data => {
+                        if (data.success) {
+                            document.querySelector(`tr[data-id="${userId}"]`).remove();
+                        } else if (data.error) {
+                            showAlert(data.error, 'danger');
+                        }
                     });
             }
         });

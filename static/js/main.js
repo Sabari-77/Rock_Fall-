@@ -108,6 +108,16 @@ function initChatbot() {
             if (e.key === 'Enter') sendMessage();
         });
     }
+
+    document.querySelectorAll('.chatbot-chip').forEach(chip => {
+        chip.addEventListener('click', function() {
+            const query = this.dataset.query || this.textContent.trim();
+            if (input) {
+                input.value = query;
+                sendMessage();
+            }
+        });
+    });
 }
 
 function showAlert(message, type = 'info') {

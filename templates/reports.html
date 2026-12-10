@@ -1,141 +1,141 @@
 {% extends "base.html" %}
 
-{% block title %}Reports - Rockfall Prediction System{% endblock %}
+{% block title %}Reports - Rockfall AI System{% endblock %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h2><i class="bi bi-file-earmark-text"></i> Reports</h2>
-                <p class="text-muted">View and download your prediction history</p>
-            </div>
-            <div class="btn-group">
-                <a href="{{ url_for('download_report', format='csv') }}" class="btn btn-outline-primary">
-                    <i class="bi bi-filetype-csv"></i> CSV
-                </a>
-                <a href="{{ url_for('download_report', format='pdf') }}" class="btn btn-outline-danger">
-                    <i class="bi bi-filetype-pdf"></i> PDF
-                </a>
-                <a href="{{ url_for('download_report', format='excel') }}" class="btn btn-outline-success">
-                    <i class="bi bi-filetype-xlsx"></i> Excel
-                </a>
-                <a href="{{ url_for('download_report', format='word') }}" class="btn btn-outline-info">
-                    <i class="bi bi-filetype-docx"></i> Word
-                </a>
-            </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-file-earmark-bar-graph text-primary me-2"></i>Prediction Reports &amp; Exports</h2>
+        <p class="text-muted small mb-0">Analyze historical risk logs and export formatted audit reports</p>
+    </div>
+    <div class="btn-group flex-wrap shadow-sm">
+        <a href="{{ url_for('download_report', format='csv') }}" class="btn btn-outline-primary">
+            <i class="bi bi-filetype-csv me-1"></i> CSV
+        </a>
+        <a href="{{ url_for('download_report', format='pdf') }}" class="btn btn-outline-danger">
+            <i class="bi bi-filetype-pdf me-1"></i> PDF
+        </a>
+        <a href="{{ url_for('download_report', format='excel') }}" class="btn btn-outline-success">
+            <i class="bi bi-filetype-xlsx me-1"></i> Excel
+        </a>
+        <a href="{{ url_for('download_report', format='word') }}" class="btn btn-outline-info">
+            <i class="bi bi-filetype-docx me-1"></i> Word
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="kpi-card text-center">
+            <i class="bi bi-graph-up display-5 text-primary"></i>
+            <h3 class="mt-2 fw-bold">{{ predictions | length }}</h3>
+            <p class="text-muted small mb-0">Total Predictions</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card text-center">
+            <i class="bi bi-calendar-check display-5 text-success"></i>
+            <h3 class="mt-2 fw-bold mono-value">
+                {% if predictions %}
+                    {{ predictions[0].created_at[:10] if predictions[0].created_at else 'N/A' }}
+                {% else %}
+                    N/A
+                {% endif %}
+            </h3>
+            <p class="text-muted small mb-0">Latest Assessment</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-card text-center">
+            <i class="bi bi-exclamation-triangle display-5 text-danger"></i>
+            <h3 class="mt-2 fw-bold text-danger" id="highRiskCount">0</h3>
+            <p class="text-muted small mb-0">High-Risk Events</p>
         </div>
     </div>
 </div>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-graph-up display-4 text-primary"></i>
-                <h3 class="mt-2">{{ predictions | length }}</h3>
-                <p class="text-muted mb-0">Total Predictions</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-calendar-check display-4 text-success"></i>
-                <h3 class="mt-2">
-                    {% if predictions %}
-                        {{ predictions[0].created_at[:10] if predictions[0].created_at else 'N/A' }}
-                    {% else %}
-                        N/A
-                    {% endif %}
-                </h3>
-                <p class="text-muted mb-0">Last Prediction</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body text-center">
-                <i class="bi bi-pie-chart display-4 text-warning"></i>
-                <h3 class="mt-2" id="highRiskCount">0</h3>
-                <p class="text-muted mb-0">High Risk Alerts</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row mb-4">
+<div class="row g-4 mb-4">
     <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header">
-                <i class="bi bi-bar-chart"></i> Prediction Trends
-            </div>
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-bar-chart me-1 text-primary"></i> Monthly Prediction Breakdown</div>
             <div class="card-body">
-                <canvas id="trendChart" height="120"></canvas>
+                {% if predictions %}
+                    <canvas id="trendChart" height="125"></canvas>
+                {% else %}
+                    <div class="text-center text-muted py-5 small">No predictions yet to chart.</div>
+                {% endif %}
             </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card shadow-sm h-100">
-            <div class="card-header">
-                <i class="bi bi-pie-chart"></i> Risk Distribution
-            </div>
-            <div class="card-body">
-                <canvas id="distributionChart"></canvas>
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-1 text-warning"></i> Risk Share</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                {% if predictions %}
+                    <canvas id="distributionChart"></canvas>
+                {% else %}
+                    <div class="text-center text-muted py-5 small">No data yet.</div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-12">
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-table"></i> Prediction History</span>
-                <input type="text" class="form-control w-25" id="searchReports" placeholder="Search...">
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover" id="reportsTable">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Risk Level</th>
-                                <th>Slope Nature</th>
-                                <th>Danger Distance</th>
-                                <th>Mode</th>
-                                <th>Rainfall</th>
-                                <th>Slope Angle</th>
-                                <th>Moisture</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for pred in predictions %}
-                            <tr>
-                                <td>{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
-                                <td>
-                                    <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
-                                        {{ pred.risk_level }}
-                                    </span>
-                                </td>
-                                <td>{{ pred.slope_nature }}</td>
-                                <td>{{ pred.danger_distance }}</td>
-                                <td><span class="badge bg-secondary">{{ pred.input_mode }}</span></td>
-                                <td>{{ "%.1f" | format(pred.rainfall_intensity) if pred.rainfall_intensity else 'N/A' }} mm/h</td>
-                                <td>{{ "%.1f" | format(pred.slope_angle) if pred.slope_angle else 'N/A' }}°</td>
-                                <td>{{ "%.1f" | format(pred.soil_moisture) if pred.soil_moisture else 'N/A' }}%</td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="8" class="text-center text-muted">
-                                    No predictions yet. <a href="{{ url_for('prediction') }}">Make your first prediction</a>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+<div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi bi-table me-1 text-primary"></i> Assessment Log</span>
+        <div class="d-flex flex-wrap gap-2">
+            <select id="riskFilter" class="form-select form-select-sm" style="width: auto;">
+                <option value="ALL">All Risks</option>
+                <option value="Low">Low</option>
+                <option value="Moderate">Moderate</option>
+                <option value="High">High</option>
+            </select>
+            <input type="text" class="form-control form-control-sm" style="width: 210px;" id="searchReports" placeholder="Search logs...">
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0" id="reportsTable">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Date</th>
+                        {% if session.get('is_admin') %}<th>User</th>{% endif %}
+                        <th>Risk Level</th>
+                        <th>Slope Nature</th>
+                        <th>Danger Distance</th>
+                        <th>Mode</th>
+                        <th>Rainfall</th>
+                        <th>Slope Angle</th>
+                        <th>Moisture</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in predictions %}
+                    <tr data-risk="{{ pred.risk_level }}">
+                        <td class="ps-3 mono-value">{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
+                        {% if session.get('is_admin') %}<td>{{ pred.user_name or 'N/A' }}</td>{% endif %}
+                        <td>
+                            <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                {{ pred.risk_level }}
+                            </span>
+                        </td>
+                        <td>{{ pred.slope_nature }}</td>
+                        <td>{{ pred.danger_distance }}</td>
+                        <td><span class="badge bg-secondary">{{ pred.input_mode }}</span></td>
+                        <td>{{ "%.1f"|format(pred.rainfall_intensity) if pred.rainfall_intensity is not none else 'N/A' }} mm/h</td>
+                        <td>{{ "%.1f"|format(pred.slope_angle) if pred.slope_angle is not none else 'N/A' }}°</td>
+                        <td>{{ "%.1f"|format(pred.soil_moisture) if pred.soil_moisture is not none else 'N/A' }}%</td>
+                    </tr>
+                    {% else %}
+                    <tr class="empty-row">
+                        <td colspan="9" class="text-center text-muted py-4">
+                            No predictions yet. <a href="{{ url_for('prediction') }}">Make your first prediction</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -145,7 +145,7 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const predictions = {{ predictions | tojson | safe if predictions else '[]' }};
-    
+
     let highCount = 0;
     const riskCounts = { Low: 0, Moderate: 0, High: 0 };
     predictions.forEach(p => {
@@ -153,57 +153,68 @@ document.addEventListener('DOMContentLoaded', function() {
         if (p.risk_level === 'High') highCount++;
     });
     document.getElementById('highRiskCount').textContent = highCount;
-    
-    new Chart(document.getElementById('distributionChart'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Low', 'Moderate', 'High'],
-            datasets: [{
-                data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
-                backgroundColor: ['#198754', '#ffc107', '#dc3545']
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { position: 'bottom' } }
-        }
-    });
-    
-    const months = {};
-    predictions.forEach(p => {
-        if (p.created_at) {
-            const month = p.created_at.substring(0, 7);
-            if (!months[month]) months[month] = { Low: 0, Moderate: 0, High: 0 };
-            if (p.risk_level in months[month]) months[month][p.risk_level]++;
-        }
-    });
-    
-    const sortedMonths = Object.keys(months).sort().slice(-6);
-    
-    new Chart(document.getElementById('trendChart'), {
-        type: 'bar',
-        data: {
-            labels: sortedMonths,
-            datasets: [
-                { label: 'Low', data: sortedMonths.map(m => months[m]?.Low || 0), backgroundColor: '#198754' },
-                { label: 'Moderate', data: sortedMonths.map(m => months[m]?.Moderate || 0), backgroundColor: '#ffc107' },
-                { label: 'High', data: sortedMonths.map(m => months[m]?.High || 0), backgroundColor: '#dc3545' }
-            ]
-        },
-        options: {
-            responsive: true,
-            scales: { x: { stacked: true }, y: { stacked: true } },
-            plugins: { legend: { position: 'bottom' } }
-        }
-    });
-    
-    document.getElementById('searchReports').addEventListener('input', function() {
-        const search = this.value.toLowerCase();
-        document.querySelectorAll('#reportsTable tbody tr').forEach(row => {
-            const text = row.textContent.toLowerCase();
-            row.style.display = text.includes(search) ? '' : 'none';
+
+    const distEl = document.getElementById('distributionChart');
+    if (distEl) {
+        new Chart(distEl, {
+            type: 'doughnut',
+            data: {
+                labels: ['Low', 'Moderate', 'High'],
+                datasets: [{
+                    data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
         });
-    });
+    }
+
+    const trendEl = document.getElementById('trendChart');
+    if (trendEl) {
+        const months = {};
+        predictions.forEach(p => {
+            if (p.created_at) {
+                const month = p.created_at.substring(0, 7);
+                if (!months[month]) months[month] = { Low: 0, Moderate: 0, High: 0 };
+                if (p.risk_level in months[month]) months[month][p.risk_level]++;
+            }
+        });
+        const sortedMonths = Object.keys(months).sort().slice(-6);
+
+        new Chart(trendEl, {
+            type: 'bar',
+            data: {
+                labels: sortedMonths,
+                datasets: [
+                    { label: 'Low', data: sortedMonths.map(m => months[m]?.Low || 0), backgroundColor: '#10b981' },
+                    { label: 'Moderate', data: sortedMonths.map(m => months[m]?.Moderate || 0), backgroundColor: '#f59e0b' },
+                    { label: 'High', data: sortedMonths.map(m => months[m]?.High || 0), backgroundColor: '#ef4444' }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    function applyTableFilters() {
+        const search = document.getElementById('searchReports').value.toLowerCase();
+        const risk = document.getElementById('riskFilter').value;
+        document.querySelectorAll('#reportsTable tbody tr:not(.empty-row)').forEach(row => {
+            const textMatch = row.textContent.toLowerCase().includes(search);
+            const riskMatch = risk === 'ALL' || row.dataset.risk === risk;
+            row.style.display = (textMatch && riskMatch) ? '' : 'none';
+        });
+    }
+
+    document.getElementById('searchReports').addEventListener('input', applyTableFilters);
+    document.getElementById('riskFilter').addEventListener('change', applyTableFilters);
 });
 </script>
 {% endblock %}

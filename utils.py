@@ -1,17 +1,38 @@
 import os
-import numpy as np
-from PIL import Image
-import joblib
 import json
 from datetime import datetime
+import joblib
+import numpy as np
+import pandas as pd
+from PIL import Image
+from scipy import ndimage
 
 MODEL_PATH = 'model/trained_model.pkl'
 SCALER_PATH = 'model/scaler.pkl'
 METRICS_PATH = 'model/metrics.json'
 
+FEATURE_COLS = [
+    'rainfall_intensity',
+    'slope_angle',
+    'soil_moisture',
+    'temperature',
+    'seismic_magnitude',
+    'rock_type',
+    'deformation_rate'
+]
+
+ROCK_TYPE_NAMES = {
+    0: 'Granite (Hard Rock)',
+    1: 'Sandstone (Medium)',
+    2: 'Shale (Soft)',
+    3: 'Clay-rich Soil',
+    4: 'Loose Overburden'
+}
+
 _model = None
 _scaler = None
 _metrics = None
+
 
 def load_model():
     global _model, _scaler, _metrics
@@ -22,69 +43,88 @@ def load_model():
             _metrics = json.load(f)
     return _model, _scaler, _metrics
 
+
+def reset_model_cache():
+    global _model, _scaler, _metrics
+    _model = None
+    _scaler = None
+    _metrics = None
+
+
 def predict_risk(features):
     model, scaler, _ = load_model()
-    
-    feature_array = np.array([[
-        features['rainfall_intensity'],
-        features['slope_angle'],
-        features['soil_moisture'],
-        features['temperature'],
-        features['seismic_magnitude'],
-        features['rock_type'],
-        features['deformation_rate']
-    ]])
-    
-    scaled_features = scaler.transform(feature_array)
-    prediction = model.predict(scaled_features)[0]
-    probabilities = model.predict_proba(scaled_features)[0]
-    
-    result = generate_risk_report(prediction, probabilities, features)
-    return result
+
+    feature_df = pd.DataFrame([{
+        'rainfall_intensity': float(features['rainfall_intensity']),
+        'slope_angle': float(features['slope_angle']),
+        'soil_moisture': float(features['soil_moisture']),
+        'temperature': float(features['temperature']),
+        'seismic_magnitude': float(features['seismic_magnitude']),
+        'rock_type': int(features['rock_type']),
+        'deformation_rate': float(features['deformation_rate'])
+    }], columns=FEATURE_COLS)
+
+    scaled_features = scaler.transform(feature_df)
+    prediction = str(model.predict(scaled_features)[0])
+    probabilities_raw = model.predict_proba(scaled_features)[0]
+
+    # Map probabilities dynamically by model.classes_ (alphabetical in sklearn)
+    prob_map = {str(cls): float(prob) for cls, prob in zip(model.classes_, probabilities_raw)}
+    probabilities = {
+        'Low': prob_map.get('Low', 0.0),
+        'Moderate': prob_map.get('Moderate', 0.0),
+        'High': prob_map.get('High', 0.0)
+    }
+
+    return generate_risk_report(prediction, probabilities, features)
+
+
+def detect_edges(img_array):
+    sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
+    sobel_y = np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]])
+
+    edge_x = ndimage.convolve(img_array.astype(float), sobel_x)
+    edge_y = ndimage.convolve(img_array.astype(float), sobel_y)
+
+    edges = np.sqrt(edge_x**2 + edge_y**2)
+    max_val = edges.max()
+    if max_val > 0:
+        edges = (edges / max_val * 255).astype(np.uint8)
+    else:
+        edges = edges.astype(np.uint8)
+    return edges
+
 
 def analyze_image(image_path):
+    """Deterministically estimate geotechnical indicators from a slope site image."""
     try:
-        img = Image.open(image_path).convert('L')
-        img = img.resize((200, 200))
-        img_array = np.array(img)
-        
+        img = Image.open(image_path).convert('L').resize((200, 200))
+        img_array = np.array(img, dtype=float)
+
         edges = detect_edges(img_array)
-        edge_density = np.mean(edges) / 255.0
-        
-        texture_variance = np.var(img_array) / 10000
-        
+        edge_density = float(np.mean(edges) / 255.0)
+        texture_variance = float(np.var(img_array) / 10000.0)
+
         gradient_y = np.gradient(img_array, axis=0)
-        slope_estimate = np.mean(np.abs(gradient_y)) * 2
-        
-        dark_ratio = np.sum(img_array < 100) / img_array.size
-        
+        slope_estimate = float(np.mean(np.abs(gradient_y)) * 2.0)
+
+        dark_ratio = float(np.sum(img_array < 100) / img_array.size)
+        brightness_mean = float(np.mean(img_array) / 255.0)
+
         estimated_features = {
-            'rainfall_intensity': min(max(edge_density * 80 + np.random.uniform(10, 30), 0), 100),
-            'slope_angle': min(max(slope_estimate * 3 + 25, 15), 85),
-            'soil_moisture': min(max((1 - dark_ratio) * 60 + 20, 10), 90),
+            'rainfall_intensity': round(min(max(edge_density * 95.0 + dark_ratio * 25.0, 5.0), 100.0), 1),
+            'slope_angle': round(min(max(slope_estimate * 2.4 + 22.0, 15.0), 85.0), 1),
+            'soil_moisture': round(min(max(dark_ratio * 70.0 + (1.0 - brightness_mean) * 20.0 + 15.0, 10.0), 90.0), 1),
             'temperature': 25.0,
-            'seismic_magnitude': min(max(texture_variance * 3, 0), 6),
-            'rock_type': int(dark_ratio * 4),
-            'deformation_rate': min(max(edge_density * 40, 0), 50)
+            'seismic_magnitude': round(min(max(texture_variance * 3.5, 0.2), 6.0), 1),
+            'rock_type': min(int(dark_ratio * 5), 4),
+            'deformation_rate': round(min(max(edge_density * 48.0, 1.0), 50.0), 1)
         }
-        
         return estimated_features
     except Exception as e:
         print(f"Error analyzing image: {e}")
         return None
 
-def detect_edges(img_array):
-    sobel_x = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]])
-    sobel_y = np.array([[-1, -2, -1], [0, 0, 0], [1, 2, 1]])
-    
-    from scipy import ndimage
-    edge_x = ndimage.convolve(img_array.astype(float), sobel_x)
-    edge_y = ndimage.convolve(img_array.astype(float), sobel_y)
-    
-    edges = np.sqrt(edge_x**2 + edge_y**2)
-    edges = (edges / edges.max() * 255).astype(np.uint8) if edges.max() > 0 else edges
-    
-    return edges
 
 def generate_risk_report(risk_level, probabilities, features):
     slope_nature_map = {
@@ -92,96 +132,125 @@ def generate_risk_report(risk_level, probabilities, features):
         'Moderate': 'Semi-Unstable',
         'High': 'Critical'
     }
-    
+
     danger_distance_map = {
         'Low': '> 500 meters',
         'Moderate': '100-500 meters',
         'High': '< 100 meters'
     }
-    
+
     timeframe_map = {
         'Low': '30-60 days for preventive maintenance',
         'Moderate': '7-14 days for corrective action',
         'High': 'Immediate action required (0-3 days)'
     }
-    
+
+    slope_angle = float(features.get('slope_angle', 0))
+    soil_moisture = float(features.get('soil_moisture', 0))
+    rainfall = float(features.get('rainfall_intensity', 0))
+    deformation = float(features.get('deformation_rate', 0))
+    seismic = float(features.get('seismic_magnitude', 0))
+    rock_idx = int(features.get('rock_type', 0))
+
     explanations = {
-        'Low': f"Based on the analyzed parameters, the rockfall risk is LOW. The slope angle of {features.get('slope_angle', 'N/A'):.1f}° combined with current soil moisture levels ({features.get('soil_moisture', 'N/A'):.1f}%) indicate stable conditions. Seismic activity is minimal and surface deformation is within acceptable limits.",
-        'Moderate': f"The analysis indicates MODERATE rockfall risk. The slope angle ({features.get('slope_angle', 'N/A'):.1f}°) and rainfall intensity ({features.get('rainfall_intensity', 'N/A'):.1f} mm/hour) suggest potential instability. Close monitoring is recommended. Surface deformation rate of {features.get('deformation_rate', 'N/A'):.1f} mm/day requires attention.",
-        'High': f"CRITICAL ALERT: HIGH rockfall risk detected! The combination of steep slope angle ({features.get('slope_angle', 'N/A'):.1f}°), elevated soil moisture ({features.get('soil_moisture', 'N/A'):.1f}%), and surface deformation rate ({features.get('deformation_rate', 'N/A'):.1f} mm/day) indicates imminent danger. Evacuate the danger zone immediately."
+        'Low': (
+            f"Based on the analyzed parameters, the rockfall risk is LOW. "
+            f"The slope angle of {slope_angle:.1f}° combined with soil moisture ({soil_moisture:.1f}%) "
+            f"and minimal seismic vibration ({seismic:.1f}) indicate stable conditions. "
+            f"Surface deformation ({deformation:.1f} mm/day) is within safe operational limits."
+        ),
+        'Moderate': (
+            f"The analysis indicates MODERATE rockfall risk. "
+            f"A slope angle of {slope_angle:.1f}° paired with rainfall intensity ({rainfall:.1f} mm/hour) "
+            f"and soil moisture ({soil_moisture:.1f}%) suggests developing instability. "
+            f"Surface deformation of {deformation:.1f} mm/day requires scheduled engineering attention."
+        ),
+        'High': (
+            f"CRITICAL ALERT: HIGH rockfall risk detected! "
+            f"The steep slope angle ({slope_angle:.1f}°), elevated soil moisture ({soil_moisture:.1f}%), "
+            f"seismic vibration ({seismic:.1f}), and deformation rate ({deformation:.1f} mm/day) "
+            f"indicate imminent failure risk. Evacuate the danger zone immediately."
+        )
     }
-    
+
     solutions = {
         'Low': [
-            "Maintain regular slope monitoring schedule",
-            "Continue routine drainage maintenance",
-            "Document any changes in surface conditions",
-            "Schedule next comprehensive assessment in 60 days"
+            "Maintain regular weekly slope visual inspection schedule",
+            "Continue routine surface & bench drainage maintenance",
+            "Log minor surface weathering changes in site register",
+            "Schedule next comprehensive geotechnical audit in 60 days"
         ],
         'Moderate': [
-            "Increase monitoring frequency to daily checks",
-            "Install additional drainage if rainfall persists",
-            "Place warning signs in affected areas",
-            "Prepare evacuation routes",
-            "Consider slope reinforcement measures"
+            "Increase monitoring frequency to daily slope & crack checks",
+            "Install trench/horizontal drainage pipes if rainfall persists",
+            "Place high-visibility warning signage in active haul zones",
+            "Verify clear emergency evacuation routes and muster points",
+            "Consider rock-bolting or wire-mesh reinforcement on loose faces"
         ],
         'High': [
-            "EVACUATE all personnel from danger zone immediately",
-            "Establish exclusion barriers at safe distance",
-            "Deploy emergency response team",
-            "Install real-time monitoring sensors",
-            "Contact geotechnical emergency services",
-            "Begin emergency slope stabilization"
+            "EVACUATE all personnel and machinery from the danger zone immediately",
+            "Establish physical exclusion barriers at minimum 100m safe distance",
+            "Deploy geotechnical emergency response & slope radar team",
+            "Install continuous real-time extensometer / prism sensors",
+            "Contact mine safety authorities and DGMS emergency response",
+            "Initiate controlled scaling or emergency slope stabilization"
         ]
     }
-    
+
     awareness = {
-        'Low': "Current conditions are stable, but remain vigilant for sudden weather changes or seismic activity that could alter risk levels.",
-        'Moderate': "Conditions may deteriorate rapidly. Keep emergency contacts ready and ensure all workers know evacuation procedures.",
-        'High': "This is a life-threatening situation. Do not enter the danger zone under any circumstances until cleared by safety officials."
+        'Low': "Current conditions are stable, but remain vigilant for sudden monsoon squalls or blasting vibrations that could alter slope equilibrium.",
+        'Moderate': "Conditions may deteriorate rapidly during heavy rainfall or seismic events. Keep emergency radios charged and review evacuation routes daily.",
+        'High': "Life-threatening hazard zone. Do not enter under any circumstances until cleared in writing by the Chief Safety & Geotechnical Officer."
     }
-    
+
     precautions = {
         'Low': [
-            "Wear standard PPE when near slopes",
-            "Report any unusual sounds or ground movements",
-            "Attend regular safety briefings"
+            "Wear mandatory mine PPE (helmet, high-vis vest, safety boots) near benches",
+            "Report any unusual cracking sounds or pebble roll-downs immediately",
+            "Attend weekly toolbox safety briefings"
         ],
         'Moderate': [
-            "Maintain safe distance from slope face",
-            "Keep communication devices charged and accessible",
-            "Review evacuation procedures daily",
-            "Avoid working near slopes during heavy rain"
+            "Maintain safe stand-off distance from highwall toes and crest edges",
+            "Keep two-way communication devices charged and active",
+            "Suspend non-essential work below overhangs during rainfall",
+            "Assign a dedicated spotter when operating heavy excavators near slopes"
         ],
         'High': [
-            "Do NOT approach the affected area",
-            "Follow all instructions from safety personnel",
-            "Keep emergency contacts on speed dial",
-            "Be prepared for immediate evacuation",
-            "Monitor official communications for updates"
+            "Do NOT approach the affected slope face or debris runout path",
+            "Follow all instructions from mine rescue and safety personnel",
+            "Keep emergency helpline numbers on speed dial (1078 / 1800-180-6060)",
+            "Account for all shift workers at designated safe muster points",
+            "Await formal structural stability clearance before resuming operations"
         ]
     }
-    
+
     return {
         'risk_level': risk_level,
-        'slope_nature': slope_nature_map[risk_level],
-        'danger_distance': danger_distance_map[risk_level],
-        'explanation': explanations[risk_level],
-        'solutions': solutions[risk_level],
-        'awareness': awareness[risk_level],
-        'precautions': precautions[risk_level],
-        'timeframe': timeframe_map[risk_level],
-        'probabilities': {
-            'Low': float(probabilities[0]),
-            'Moderate': float(probabilities[1]),
-            'High': float(probabilities[2])
+        'slope_nature': slope_nature_map.get(risk_level, 'Unknown'),
+        'danger_distance': danger_distance_map.get(risk_level, 'N/A'),
+        'explanation': explanations.get(risk_level, ''),
+        'solutions': solutions.get(risk_level, []),
+        'awareness': awareness.get(risk_level, ''),
+        'precautions': precautions.get(risk_level, []),
+        'timeframe': timeframe_map.get(risk_level, ''),
+        'probabilities': probabilities,
+        'extracted_features': {
+            'rainfall_intensity': rainfall,
+            'slope_angle': slope_angle,
+            'soil_moisture': soil_moisture,
+            'temperature': float(features.get('temperature', 25.0)),
+            'seismic_magnitude': seismic,
+            'rock_type_label': ROCK_TYPE_NAMES.get(rock_idx, 'Unknown'),
+            'deformation_rate': deformation
         },
         'timestamp': datetime.now().isoformat()
     }
 
+
 def get_model_metrics():
     _, _, metrics = load_model()
     return metrics
+
 
 INDIA_MINES = [
     {"name": "Jharia Coal Mine", "lat": 23.7401, "lng": 86.4252, "risk": "High", "state": "Jharkhand"},
@@ -206,53 +275,66 @@ TOP_10_PRONE_REGIONS = [
     {"region": "Rajmahal Hills", "state": "Jharkhand", "risk_factors": "Seismic activity, weathered rocks"},
     {"region": "Korba Coalfield", "state": "Chhattisgarh", "risk_factors": "Water seepage, slope failure"},
     {"region": "Meghalaya Limestone Belt", "state": "Meghalaya", "risk_factors": "Rat-hole mining legacy, cave-ins"},
-    {"region": "Cuddapah Basin", "state": "Andhra Pradesh", "risk_factors": "Uranium mining, radiation hazards"}
+    {"region": "Cuddapah Basin", "state": "Andhra Pradesh", "risk_factors": "Deep quarry benches, fault zones"}
 ]
+
 
 def get_mines_data():
     return INDIA_MINES
 
+
 def get_prone_regions():
     return TOP_10_PRONE_REGIONS
 
+
 CHATBOT_RESPONSES = {
     "risk": [
-        "Based on your latest prediction, I can help you understand your rockfall risk. Please check the Dashboard for detailed results.",
-        "Your risk assessment is available in the Prediction section. Would you like me to explain the risk factors?",
+        "Rockfall risk depends heavily on slope angle (>55°), seismic tremors, surface deformation (>20 mm/day), and heavy rainfall saturation. Use the Prediction page sliders or quick presets to test any scenario.",
+        "You can view all past risk assessments and active high-risk alerts directly on your Dashboard or export full logs in Reports."
     ],
     "prevention": [
-        "Key prevention tips for rockfall hazards:\n1. Regular slope monitoring\n2. Proper drainage systems\n3. Rock bolting and mesh installation\n4. Vegetation on stable slopes\n5. Early warning systems",
-        "Preventive measures depend on your risk level. For high-risk areas: immediate evacuation and barrier installation. For moderate: increased monitoring and drainage improvement.",
+        "Key rockfall prevention measures:\n1. Bench & slope angle optimization\n2. Sub-surface and crest drainage channels\n3. Rock bolting, shotcrete & high-tensile wire mesh\n4. Catch fences / exclusion berms at bench toes\n5. Real-time prism/radar deformation monitoring",
+        "Preventive actions scale by risk: Low = routine visual & drainage checks; Moderate = daily inspections & bench reinforcement; High = immediate evacuation and >100m barrier zone."
     ],
     "emergency": [
-        "Emergency Contacts:\n- National Disaster Response: 1078\n- Mining Emergency: 1800-180-6060\n- Police: 100\n- Ambulance: 108",
-        "In case of emergency, evacuate immediately and call the National Disaster Response helpline at 1078.",
+        "Emergency Helplines (India):\n- National Disaster Response (NDMA): 1078\n- Mining Emergency Helpline: 1800-180-6060\n- Police: 100 | Ambulance: 108 | Fire: 101",
+        "In a high-risk rockfall alert, evacuate personnel immediately beyond the 100m exclusion zone and call 1078 or site rescue control."
     ],
     "statistics": [
-        "India records approximately 50-100 significant rockfall incidents annually in open-pit mines. The monsoon season (June-September) sees 60% of these events.",
-        "Historical data shows that proper monitoring can reduce rockfall incidents by up to 70%. Check your Dashboard for year-wise statistics.",
+        "Open-pit mines in India see roughly 60% of slope-failure incidents during the monsoon window (June-September) due to pore-water pressure build-up.",
+        "Continuous slope deformation tracking combined with early drainage intervention reduces rockfall hazards by over 70%."
+    ],
+    "monsoon": [
+        "Monsoon Safety Protocol: Clear crest catch-drains before heavy rain, monitor soil moisture (>65% raises risk sharply), and halt undercutting operations during >30 mm/hr rainfall."
+    ],
+    "image": [
+        "In Image Analysis mode, upload a clear daylight photograph of the slope face. Our edge-detection & gradient engine estimates crack density, steepness, and moisture darkness automatically."
     ],
     "help": [
-        "I can help you with:\n- Rockfall risk assessment\n- Prevention tips\n- Emergency contacts\n- Statistics and trends\n- Safety guidelines\n\nJust ask me anything!",
+        "I can help you with:\n- Geotechnical risk factors (slope, rain, seismic)\n- Prevention & reinforcement methods\n- Monsoon safety protocols\n- Emergency helplines\n- Image analysis tips\n\nTry clicking one of the quick buttons or ask any question!"
     ],
     "default": [
-        "I'm here to help with rockfall safety information. You can ask about risk assessment, prevention tips, emergency contacts, or statistics.",
-        "I didn't quite understand that. Try asking about 'risk', 'prevention', 'emergency contacts', or 'statistics'.",
+        "I'm your AI Rockfall Safety Assistant. Ask me about 'risk factors', 'prevention', 'monsoon safety', 'image analysis', 'statistics', or 'emergency contacts'."
     ]
 }
 
+
 def get_chatbot_response(message):
-    message_lower = message.lower()
-    
-    if any(word in message_lower for word in ['risk', 'danger', 'safe', 'hazard']):
-        return np.random.choice(CHATBOT_RESPONSES['risk'])
-    elif any(word in message_lower for word in ['prevent', 'tip', 'solution', 'measure', 'protect']):
-        return np.random.choice(CHATBOT_RESPONSES['prevention'])
-    elif any(word in message_lower for word in ['emergency', 'contact', 'help', 'call', 'phone']):
-        return np.random.choice(CHATBOT_RESPONSES['emergency'])
+    message_lower = (message or '').lower()
+
+    if any(word in message_lower for word in ['monsoon', 'rain', 'water', 'moisture']):
+        return str(np.random.choice(CHATBOT_RESPONSES['monsoon']))
+    elif any(word in message_lower for word in ['image', 'photo', 'upload', 'camera', 'picture']):
+        return str(np.random.choice(CHATBOT_RESPONSES['image']))
+    elif any(word in message_lower for word in ['risk', 'danger', 'safe', 'hazard', 'factor', 'slope', 'seismic']):
+        return str(np.random.choice(CHATBOT_RESPONSES['risk']))
+    elif any(word in message_lower for word in ['prevent', 'tip', 'solution', 'measure', 'protect', 'mesh', 'bolt']):
+        return str(np.random.choice(CHATBOT_RESPONSES['prevention']))
+    elif any(word in message_lower for word in ['emergency', 'contact', 'call', 'phone', 'helpline']):
+        return str(np.random.choice(CHATBOT_RESPONSES['emergency']))
     elif any(word in message_lower for word in ['statistic', 'data', 'history', 'trend', 'year']):
-        return np.random.choice(CHATBOT_RESPONSES['statistics'])
+        return str(np.random.choice(CHATBOT_RESPONSES['statistics']))
     elif any(word in message_lower for word in ['hello', 'hi', 'hey', 'help', 'what can']):
-        return np.random.choice(CHATBOT_RESPONSES['help'])
+        return str(np.random.choice(CHATBOT_RESPONSES['help']))
     else:
-        return np.random.choice(CHATBOT_RESPONSES['default'])
+        return str(np.random.choice(CHATBOT_RESPONSES['default']))

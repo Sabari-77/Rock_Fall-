@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: rockfall-ai-system
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
