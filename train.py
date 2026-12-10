@@ -12,7 +12,7 @@ DATA_PATH = 'data/rockfall_data.csv'
 MODEL_PATH = 'model/trained_model.pkl'
 SCALER_PATH = 'model/scaler.pkl'
 METRICS_PATH = 'model/metrics.json'
-MODEL_VERSION = 2
+MODEL_VERSION = 3
 
 FEATURE_COLS = [
     'rainfall_intensity',
@@ -24,47 +24,58 @@ FEATURE_COLS = [
     'deformation_rate'
 ]
 
+# 6 geotechnical strata types matching Rockfall-Predictor
+ROCK_SOIL_TYPES = {
+    'granite': 0,
+    'limestone': 1,
+    'sandstone': 2,
+    'shale': 3,
+    'clay': 4,
+    'loose_soil': 5
+}
 
-def generate_synthetic_data(n_samples=1500):
+ROCK_SOIL_NAMES = {
+    0: 'Granite (Hard Rock)',
+    1: 'Limestone (Carbonate)',
+    2: 'Sandstone (Medium)',
+    3: 'Shale (Soft)',
+    4: 'Clay-Rich Soil',
+    5: 'Loose Overburden / Soil'
+}
+
+
+def generate_synthetic_data(n_samples=2000):
     np.random.seed(42)
 
     data = {
-        'rainfall_intensity': np.random.uniform(0, 100, n_samples),
-        'slope_angle': np.random.uniform(15, 85, n_samples),
-        'soil_moisture': np.random.uniform(10, 90, n_samples),
-        'temperature': np.random.uniform(-5, 45, n_samples),
-        'seismic_magnitude': np.random.uniform(0, 6, n_samples),
-        'rock_type': np.random.randint(0, 5, n_samples),
-        'deformation_rate': np.random.uniform(0, 50, n_samples),
+        'rainfall_intensity': np.random.uniform(0, 150, n_samples),
+        'slope_angle': np.random.uniform(10, 85, n_samples),
+        'soil_moisture': np.random.uniform(10, 95, n_samples),
+        'temperature': np.random.uniform(-10, 45, n_samples),
+        'seismic_magnitude': np.random.uniform(0, 7, n_samples),
+        'rock_type': np.random.randint(0, 6, n_samples),
+        'deformation_rate': np.random.uniform(0, 60, n_samples),
     }
 
     df = pd.DataFrame(data)
 
-    # Normalized risk score calibrated on a 0-100 geotechnical scale:
-    # - Slope angle (15-85 deg): up to ~20 pts
-    # - Rainfall intensity (0-100 mm/h): up to ~18 pts
-    # - Soil moisture (10-90%): up to ~14 pts
-    # - Seismic magnitude (0-6): up to ~24 pts
-    # - Deformation rate (0-50 mm/day): up to ~20 pts
-    # - Rock type (0=Granite .. 4=Loose Overburden): up to ~10 pts
-    # - Freeze-thaw / thermal stress penalty away from 20 C: up to ~2.5 pts
+    # Calibrated 0-100 geotechnical risk score across 6 strata & 7 parameters
     risk_score = (
-        (df['rainfall_intensity'] / 100.0) * 18.0 +
-        ((df['slope_angle'] - 15.0) / 70.0) * 20.0 +
-        ((df['soil_moisture'] - 10.0) / 80.0) * 14.0 +
-        (df['seismic_magnitude'] / 6.0) * 24.0 +
-        (df['deformation_rate'] / 50.0) * 20.0 +
-        (df['rock_type'] / 4.0) * 10.0 +
-        (np.abs(df['temperature'] - 20.0) / 25.0) * 2.5
+        (np.clip(df['rainfall_intensity'], 0, 150) / 150.0) * 18.0 +
+        (np.clip(df['slope_angle'] - 10.0, 0, 75) / 75.0) * 20.0 +
+        (np.clip(df['soil_moisture'] - 10.0, 0, 85) / 85.0) * 14.0 +
+        (np.clip(df['seismic_magnitude'], 0, 7) / 7.0) * 24.0 +
+        (np.clip(df['deformation_rate'], 0, 60) / 60.0) * 18.0 +
+        (df['rock_type'] / 5.0) * 11.0 +
+        (np.abs(df['temperature'] - 20.0) / 30.0) * 2.5
     )
 
     noise = np.random.normal(0, 3.0, n_samples)
     risk_score += noise
 
-    # Balanced thresholds so Low (~30%), Moderate (~40%), High (~30%)
     conditions = [
-        risk_score < 44,
-        (risk_score >= 44) & (risk_score < 62),
+        risk_score < 42,
+        (risk_score >= 42) & (risk_score < 62),
         risk_score >= 62
     ]
     choices = ['Low', 'Moderate', 'High']
@@ -72,7 +83,7 @@ def generate_synthetic_data(n_samples=1500):
 
     os.makedirs('data', exist_ok=True)
     df.to_csv(DATA_PATH, index=False)
-    print(f"Generated balanced synthetic dataset with {n_samples} samples")
+    print(f"Generated calibrated synthetic dataset with {n_samples} samples")
     return df
 
 
@@ -82,7 +93,10 @@ def train_model(force_regenerate=False):
         df = generate_synthetic_data()
     else:
         df = pd.read_csv(DATA_PATH)
-        print(f"Loaded existing dataset with {len(df)} samples")
+        if not set(FEATURE_COLS).issubset(df.columns):
+            df = generate_synthetic_data()
+        else:
+            print(f"Loaded existing dataset with {len(df)} samples")
 
     X = df[FEATURE_COLS]
     y = df['risk_level']
@@ -104,7 +118,7 @@ def train_model(force_regenerate=False):
         n_jobs=-1
     )
 
-    print("Training RandomForest model...")
+    print("Training RandomForestClassifier (200 estimators)...")
     model.fit(X_train, y_train)
 
     y_pred = model.predict(X_test)
@@ -128,7 +142,7 @@ def train_model(force_regenerate=False):
     with open(METRICS_PATH, 'w') as f:
         json.dump(metrics, f, indent=2)
 
-    print(f"Model trained successfully! Accuracy: {accuracy:.4f}")
+    print(f"Model trained successfully! Test accuracy: {accuracy:.4f}")
     return model, scaler, metrics
 
 

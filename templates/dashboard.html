@@ -21,17 +21,77 @@
 <div class="hero-banner mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 position-relative" style="z-index: 2;">
         <div>
-            <span class="status-live-pill mb-2"><span class="status-dot"></span> AI Geotechnical Engine Ready</span>
+            <span class="status-live-pill mb-2"><span class="status-dot"></span> Real-Time Geotechnical Telemetry Active</span>
             <h2 class="fw-bold mb-1">Welcome back, {{ user.name }}</h2>
-            <p class="mb-0 text-white-50 small">{{ user.occupation or 'Geotechnical Safety Operator' }} &bull; Real-time slope hazard monitoring &amp; analytics</p>
+            <p class="mb-0 text-white-50 small">{{ user.occupation or 'Geotechnical Safety Operator' }} &bull; Live sensor monitoring, GIS hazard mapping &amp; ML early warnings</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ url_for('prediction') }}" class="btn btn-warning fw-bold text-dark px-3">
-                <i class="bi bi-cpu me-1"></i> Run New Prediction
+                <i class="bi bi-cpu me-1"></i> Run Prediction
             </a>
             <a href="{{ url_for('reports') }}" class="btn btn-outline-light px-3">
                 <i class="bi bi-download me-1"></i> Export Reports
             </a>
+        </div>
+    </div>
+</div>
+
+<!-- Real-Time IoT Sensor Telemetry Stream -->
+<div class="card mb-4 border-primary border-opacity-25">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <span class="status-dot"></span>
+            <span><i class="bi bi-broadcast text-primary me-1"></i> Live Slope Sensor Telemetry Feed</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary" id="telemetrySector">Initializing...</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted mono-value" id="telemetryTime">--:--:--</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="toggleTelemetryBtn">
+                <i class="bi bi-pause-fill"></i> Pause
+            </button>
+            <a href="{{ url_for('prediction') }}" id="evaluateTelemetryLink" class="btn btn-sm btn-primary rounded-pill">
+                <i class="bi bi-lightning-fill me-1"></i> Assess Reading
+            </a>
+        </div>
+    </div>
+    <div class="card-body py-3">
+        <div class="row g-2 text-center align-items-center">
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 bg-light border">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">RAINFALL</div>
+                    <div class="fw-bold mono-value" id="telRain">-- mm/h</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 bg-light border">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">SLOPE ANGLE</div>
+                    <div class="fw-bold mono-value" id="telSlope">-- °</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 bg-light border">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">MOISTURE</div>
+                    <div class="fw-bold mono-value" id="telMoisture">-- %</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 bg-light border">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">SEISMIC</div>
+                    <div class="fw-bold mono-value" id="telSeismic">--</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 bg-light border">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">DEFORMATION</div>
+                    <div class="fw-bold mono-value" id="telDeform">-- mm/d</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <div class="p-2 rounded-3 border bg-light">
+                    <div class="text-muted" style="font-size: 0.7rem; font-weight: 700;">LIVE AI RISK</div>
+                    <span class="badge bg-secondary mt-1" id="telRiskBadge">Scanning...</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -59,13 +119,13 @@
 </div>
 {% endif %}
 
-<!-- KPI Summary Cards + Profile -->
+<!-- KPI Summary Cards -->
 <div class="row g-3 mb-4">
     <div class="col-lg-3 col-md-6">
         <div class="kpi-card d-flex flex-column justify-content-between">
             <div class="d-flex justify-content-between align-items-start mb-3">
                 <div>
-                    <div class="text-muted small fw-bold text-uppercase">Total Assessments</div>
+                    <div class="text-muted small fw-bold text-uppercase">Total Predictions</div>
                     <div class="kpi-value mt-1">{{ total_count }}</div>
                 </div>
                 <div class="kpi-icon-box bg-primary bg-opacity-10 text-primary"><i class="bi bi-clipboard-data"></i></div>
@@ -111,7 +171,7 @@
     </div>
 </div>
 
-<!-- Profile, Charts & AI Model Transparency -->
+<!-- Profile, 30-Day Trend Chart & Distribution -->
 <div class="row g-4 mb-4">
     <div class="col-lg-4">
         <div class="card h-100">
@@ -141,14 +201,14 @@
 
     <div class="col-lg-5">
         <div class="card h-100">
-            <div class="card-header"><i class="bi bi-graph-up me-2 text-primary"></i> Monthly Risk Trend</div>
+            <div class="card-header"><i class="bi bi-bar-chart me-2 text-primary"></i> Prediction Trends (Last 30 Days)</div>
             <div class="card-body d-flex flex-column justify-content-center">
                 {% if predictions %}
-                    <canvas id="riskTrendChart" height="190"></canvas>
+                    <canvas id="riskTrendChart" height="195"></canvas>
                 {% else %}
                     <div class="text-center text-muted py-5">
                         <i class="bi bi-bar-chart fs-1 opacity-50"></i>
-                        <p class="mt-2 mb-0 small">Run predictions to visualize monthly risk trends.</p>
+                        <p class="mt-2 mb-0 small">Run predictions to visualize 30-day trends.</p>
                     </div>
                 {% endif %}
             </div>
@@ -157,7 +217,7 @@
 
     <div class="col-lg-3">
         <div class="card h-100">
-            <div class="card-header"><i class="bi bi-pie-chart me-2 text-warning"></i> Distribution</div>
+            <div class="card-header"><i class="bi bi-pie-chart me-2 text-warning"></i> Risk Distribution</div>
             <div class="card-body d-flex flex-column justify-content-center">
                 {% if predictions %}
                     <canvas id="riskPieChart"></canvas>
@@ -172,12 +232,12 @@
     </div>
 </div>
 
-<!-- Mine Map & AI Feature Importance -->
+<!-- Unified GIS Hazard Map + AI Feature Diagnostics -->
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
         <div class="card h-100">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> India Open-Pit Mines Hazard Map</span>
+                <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> Prediction Locations &amp; Mine Hazard Map</span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <select id="mineRiskFilter" class="form-select form-select-sm" style="width: auto;">
                         <option value="ALL">All Risk Levels</option>
@@ -195,6 +255,7 @@
                     <span><span class="legend-dot bg-danger"></span> High Risk</span>
                     <span><span class="legend-dot bg-warning"></span> Moderate Risk</span>
                     <span><span class="legend-dot bg-success"></span> Low Risk</span>
+                    <span class="ms-auto text-muted"><i class="bi bi-pin-map"></i> Includes GPS predictions &amp; mines</span>
                 </div>
                 <div id="mineMap" style="height: 310px;"></div>
             </div>
@@ -208,7 +269,7 @@
                 <span class="badge bg-success-subtle text-success border border-success" id="modelAccuracyBadge">Loading...</span>
             </div>
             <div class="card-body">
-                <p class="small text-muted mb-3">RandomForest feature contribution weights driving predictions:</p>
+                <p class="small text-muted mb-3">RandomForest (200 trees) feature weights driving risk classification:</p>
                 <div id="featureImportanceContainer" class="d-flex flex-column gap-2">
                     <div class="text-muted small">Loading feature metrics...</div>
                 </div>
@@ -220,7 +281,7 @@
 <!-- Recent Predictions -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-clock-history me-1 text-primary"></i> Recent Risk Assessments</span>
+        <span><i class="bi bi-clock-history me-1 text-primary"></i> Recent Predictions</span>
         <a href="{{ url_for('prediction') }}" class="btn btn-primary btn-sm">
             <i class="bi bi-plus-lg me-1"></i> New Prediction
         </a>
@@ -272,8 +333,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const statsData = {{ stats | tojson | safe if stats else '[]' }};
-    const monthlyData = {{ monthly_stats | tojson | safe if monthly_stats else '[]' }};
-
     const riskCounts = { Low: 0, Moderate: 0, High: 0 };
     statsData.forEach(s => {
         if (s.risk_level in riskCounts) riskCounts[s.risk_level] = s.count;
@@ -301,64 +360,74 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const trendEl = document.getElementById('riskTrendChart');
     if (trendEl) {
-        const months = [...new Set(monthlyData.map(d => d.month))].slice(0, 6).reverse();
-        const getVal = (m, lvl) => {
-            const found = monthlyData.find(d => d.month === m && d.risk_level === lvl);
-            return found ? found.count : 0;
-        };
-
-        new Chart(trendEl, {
-            type: 'line',
-            data: {
-                labels: months,
-                datasets: [
-                    { label: 'Low', data: months.map(m => getVal(m, 'Low')), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', tension: 0.35, fill: true },
-                    { label: 'Moderate', data: months.map(m => getVal(m, 'Moderate')), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.12)', tension: 0.35, fill: true },
-                    { label: 'High', data: months.map(m => getVal(m, 'High')), borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.12)', tension: 0.35, fill: true }
-                ]
-            },
-            options: {
-                responsive: true,
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-                plugins: { legend: { position: 'bottom' } }
-            }
-        });
+        fetch('/api/predictions/chart')
+            .then(res => res.json())
+            .then(data => {
+                new Chart(trendEl, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [
+                            { label: 'Low', data: data.low, backgroundColor: '#10b981', borderRadius: 4 },
+                            { label: 'Moderate', data: data.moderate, backgroundColor: '#f59e0b', borderRadius: 4 },
+                            { label: 'High', data: data.high, backgroundColor: '#ef4444', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            x: { stacked: true, grid: { display: false } },
+                            y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                        },
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            });
     }
 
-    // Interactive Mine Map with filter
+    // Unified Mine + User Prediction Map
     const map = L.map('mineMap').setView([22.5, 82.5], 5);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
-    let allMines = [];
+    let combinedLocations = [];
     const markerLayer = L.layerGroup().addTo(map);
 
-    function renderMines(filterLevel) {
+    function renderMapMarkers(filterLevel) {
         markerLayer.clearLayers();
-        allMines
-            .filter(m => filterLevel === 'ALL' || m.risk === filterLevel)
-            .forEach(mine => {
-                const color = mine.risk === 'High' ? '#ef4444' : mine.risk === 'Moderate' ? '#f59e0b' : '#10b981';
-                L.circleMarker([mine.lat, mine.lng], {
-                    radius: 9,
+        combinedLocations
+            .filter(item => filterLevel === 'ALL' || item.risk === filterLevel)
+            .forEach(item => {
+                const color = item.risk === 'High' ? '#ef4444' : item.risk === 'Moderate' ? '#f59e0b' : '#10b981';
+                L.circleMarker([item.lat, item.lng], {
+                    radius: item.source === 'prediction' ? 10 : 8,
                     fillColor: color,
-                    color: '#0f172a',
-                    weight: 1.5,
-                    fillOpacity: 0.88
-                }).addTo(markerLayer).bindPopup(`<strong>${mine.name}</strong><br>${mine.state}<br>Risk Level: <b>${mine.risk}</b>`);
+                    color: item.source === 'prediction' ? '#ffffff' : '#0f172a',
+                    weight: 2,
+                    fillOpacity: 0.9
+                }).addTo(markerLayer).bindPopup(item.popup);
             });
     }
 
-    fetch('/api/mines')
-        .then(res => res.json())
-        .then(mines => {
-            allMines = mines;
-            renderMines('ALL');
-        });
+    Promise.all([
+        fetch('/api/mines').then(r => r.json()).catch(() => []),
+        fetch('/api/predictions/map').then(r => r.json()).catch(() => [])
+    ]).then(([mines, preds]) => {
+        const mineItems = mines.map(m => ({
+            lat: m.lat, lng: m.lng, risk: m.risk, source: 'mine',
+            popup: `<strong>${m.name}</strong><br>${m.state}<br>Mine Risk: <b>${m.risk}</b>`
+        }));
+        const predItems = preds.map(p => ({
+            lat: p.lat, lng: p.lng, risk: p.risk, source: 'prediction',
+            popup: `<strong>User Assessment</strong><br>Risk: <b>${p.risk}</b> (${p.slope_nature})<br><small>${(p.date || '').slice(0, 16)}</small>`
+        }));
+        combinedLocations = [...predItems, ...mineItems];
+        renderMapMarkers('ALL');
+    });
 
     document.getElementById('mineRiskFilter').addEventListener('change', function() {
-        renderMines(this.value);
+        renderMapMarkers(this.value);
     });
 
     document.getElementById('getLocationBtn').addEventListener('click', function() {
@@ -374,7 +443,52 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // AI Model Feature Importance
+    // Live Telemetry Feed Polling
+    let telemetryPaused = false;
+    function pollTelemetry() {
+        if (telemetryPaused) return;
+        fetch('/api/live-telemetry')
+            .then(r => r.json())
+            .then(data => {
+                const t = data.telemetry;
+                document.getElementById('telemetrySector').textContent = data.sector;
+                document.getElementById('telemetryTime').textContent = data.timestamp;
+                document.getElementById('telRain').textContent = t.rainfall_intensity + ' mm/h';
+                document.getElementById('telSlope').textContent = t.slope_angle + '°';
+                document.getElementById('telMoisture').textContent = t.soil_moisture + '%';
+                document.getElementById('telSeismic').textContent = t.seismic_magnitude;
+                document.getElementById('telDeform').textContent = t.deformation_rate + ' mm/d';
+
+                const badge = document.getElementById('telRiskBadge');
+                badge.textContent = data.risk_level;
+                badge.className = 'badge mt-1 ' + (
+                    data.risk_level === 'Low' ? 'bg-success' :
+                    data.risk_level === 'Moderate' ? 'bg-warning text-dark' : 'bg-danger'
+                );
+
+                const params = new URLSearchParams({
+                    rain: t.rainfall_intensity,
+                    slope: t.slope_angle,
+                    moisture: t.soil_moisture,
+                    temp: t.temperature,
+                    seismic: t.seismic_magnitude,
+                    rock: t.rock_type,
+                    deform: t.deformation_rate
+                });
+                document.getElementById('evaluateTelemetryLink').href = `/prediction?${params.toString()}`;
+            })
+            .catch(() => {});
+    }
+
+    pollTelemetry();
+    setInterval(pollTelemetry, 4500);
+
+    document.getElementById('toggleTelemetryBtn').addEventListener('click', function() {
+        telemetryPaused = !telemetryPaused;
+        this.innerHTML = telemetryPaused ? '<i class="bi bi-play-fill"></i> Resume' : '<i class="bi bi-pause-fill"></i> Pause';
+    });
+
+    // AI Model Diagnostics
     fetch('/api/metrics')
         .then(res => res.json())
         .then(metrics => {

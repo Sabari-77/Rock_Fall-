@@ -1,6 +1,7 @@
 import os
 import json
 import sqlite3
+import random
 from datetime import datetime
 from functools import wraps
 
@@ -60,9 +61,18 @@ def init_database():
         seismic_magnitude REAL,
         rock_type INTEGER,
         deformation_rate REAL,
+        latitude REAL,
+        longitude REAL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (user_id) REFERENCES users(id)
     )''')
+
+    # Safe column migration for older DBs
+    cols = {row[1] for row in c.execute("PRAGMA table_info(predictions)").fetchall()}
+    if 'latitude' not in cols:
+        c.execute("ALTER TABLE predictions ADD COLUMN latitude REAL")
+    if 'longitude' not in cols:
+        c.execute("ALTER TABLE predictions ADD COLUMN longitude REAL")
 
     c.execute('''CREATE TABLE IF NOT EXISTS alerts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,7 +86,15 @@ def init_database():
         FOREIGN KEY (prediction_id) REFERENCES predictions(id)
     )''')
 
-    # Seed Admin user safely (idempotent across concurrent workers)
+    c.execute('''CREATE TABLE IF NOT EXISTS contact_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        message TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )''')
+
+    # Seed Admin user safely (idempotent across concurrent Gunicorn workers)
     c.execute(
         '''INSERT OR IGNORE INTO users (name, email, password_hash, is_admin, occupation)
            VALUES (?, ?, ?, 1, ?)''',
@@ -87,23 +105,24 @@ def init_database():
     c.execute(
         '''INSERT OR IGNORE INTO users (name, age, email, contact, occupation, password_hash, is_admin)
            VALUES (?, ?, ?, ?, ?, ?, 0)''',
-        ('Arjun Mehta', 32, DEMO_EMAIL, '+91 98765 43210', 'Mining Engineer', generate_password_hash(DEMO_PASSWORD))
+        ('Sabari (Demo)', 28, DEMO_EMAIL, '+91 98765 43210', 'Mining Engineer', generate_password_hash(DEMO_PASSWORD))
     )
 
     demo_row = c.execute("SELECT id FROM users WHERE email = ?", (DEMO_EMAIL,)).fetchone()
     if demo_row and c.execute("SELECT COUNT(*) FROM predictions").fetchone()[0] == 0:
         demo_id = demo_row[0]
         starter = [
-            (demo_id, 'Low', 'Stable', '> 500 meters', 'manual', 10.0, 24.0, 22.0, 22.0, 0.3, 0, 2.0),
-            (demo_id, 'Moderate', 'Semi-Unstable', '100-500 meters', 'manual', 45.0, 48.0, 52.0, 27.0, 1.8, 2, 12.0),
-            (demo_id, 'High', 'Critical', '< 100 meters', 'manual', 82.0, 74.0, 78.0, 31.0, 4.2, 4, 34.0),
+            (demo_id, 'Low', 'Stable', '> 500 meters', 'manual', 8.0, 22.0, 20.0, 22.0, 0.3, 0, 1.5, 11.5975, 79.4861),
+            (demo_id, 'Moderate', 'Semi-Unstable', '100-500 meters', 'manual', 46.0, 48.0, 54.0, 27.0, 1.9, 3, 13.0, 22.3595, 82.7501),
+            (demo_id, 'High', 'Critical', '< 100 meters', 'manual', 88.0, 74.0, 80.0, 31.0, 4.4, 5, 36.0, 23.7401, 86.4252),
+            (demo_id, 'High', 'Critical', '< 100 meters', 'manual', 92.0, 78.0, 82.0, 29.0, 4.8, 4, 41.0, 24.1990, 82.6789),
         ]
         c.executemany(
             '''INSERT INTO predictions
                (user_id, risk_level, slope_nature, danger_distance, input_mode,
                 rainfall_intensity, slope_angle, soil_moisture, temperature,
-                seismic_magnitude, rock_type, deformation_rate)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                seismic_magnitude, rock_type, deformation_rate, latitude, longitude)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
             starter
         )
         high_pred_id = c.lastrowid
@@ -111,7 +130,7 @@ def init_database():
             '''INSERT INTO alerts (user_id, prediction_id, alert_type, message)
                VALUES (?, ?, ?, ?)''',
             (demo_id, high_pred_id, 'HIGH_RISK',
-             'CRITICAL ALERT: High rockfall risk detected at Sector B Bench! Immediate evacuation advised.')
+             'CRITICAL ALERT: High rockfall risk detected at Singrauli Bench Sector! Immediate evacuation advised.')
         )
 
     conn.commit()
@@ -133,7 +152,7 @@ def train_model_if_needed():
             needs_train = True
 
     if needs_train:
-        print("Training calibrated ML model...")
+        print("Training calibrated RandomForest ML model...")
         train_model(force_regenerate=True)
         reset_model_cache()
         print("Model training complete")
@@ -239,6 +258,10 @@ def signup():
             flash('Please fill in all required fields.', 'danger')
             return render_template('signup.html')
 
+        if len(password) < 6:
+            flash('Password must be at least 6 characters long.', 'danger')
+            return render_template('signup.html')
+
         if password != confirm_password:
             flash('Passwords do not match.', 'danger')
             return render_template('signup.html')
@@ -331,66 +354,82 @@ def dashboard():
 
 
 @app.route('/prediction', methods=['GET', 'POST'])
+@app.route('/predict', methods=['GET', 'POST'])
 @login_required
 def prediction():
+    from train import ROCK_SOIL_NAMES
+    from utils import predict_risk, analyze_image, validate_prediction_input, parse_rock_type
+
     result = None
 
     if request.method == 'POST':
-        from utils import predict_risk, analyze_image
+        mode = request.form.get('mode') or request.form.get('prediction_type') or 'manual'
 
-        mode = request.form.get('mode', 'manual')
+        lat_raw = request.form.get('latitude')
+        lng_raw = request.form.get('longitude')
+        try:
+            lat = float(lat_raw) if lat_raw not in (None, '') else None
+            lng = float(lng_raw) if lng_raw not in (None, '') else None
+        except ValueError:
+            lat, lng = None, None
+
+        analysis_notes = None
+        image_stats = None
 
         if mode == 'manual':
-            try:
-                features = {
-                    'rainfall_intensity': float(request.form.get('rainfall_intensity', 0)),
-                    'slope_angle': float(request.form.get('slope_angle', 0)),
-                    'soil_moisture': float(request.form.get('soil_moisture', 0)),
-                    'temperature': float(request.form.get('temperature', 0)),
-                    'seismic_magnitude': float(request.form.get('seismic_magnitude', 0)),
-                    'rock_type': int(request.form.get('rock_type', 0)),
-                    'deformation_rate': float(request.form.get('deformation_rate', 0))
-                }
-            except (ValueError, TypeError):
-                flash('Please enter valid numerical values for all geotechnical parameters.', 'danger')
-                return render_template('prediction.html', result=None)
-        else:
-            if 'site_image' not in request.files:
-                flash('Please upload an image.', 'warning')
-                return render_template('prediction.html', result=None)
+            errors = validate_prediction_input(request.form)
+            if errors:
+                for err in errors:
+                    flash(err, 'danger')
+                return render_template('prediction.html', result=None, rock_soil_names=ROCK_SOIL_NAMES)
 
-            file = request.files['site_image']
+            features = {
+                'rainfall_intensity': float(request.form.get('rainfall_intensity', 0)),
+                'slope_angle': float(request.form.get('slope_angle', 0)),
+                'soil_moisture': float(request.form.get('soil_moisture', 0)),
+                'temperature': float(request.form.get('temperature', 0)),
+                'seismic_magnitude': float(request.form.get('seismic_magnitude', 0)),
+                'rock_type': parse_rock_type(request.form.get('rock_type', 2)),
+                'deformation_rate': float(request.form.get('deformation_rate', 0))
+            }
+        else:
+            file = request.files.get('site_image') or request.files.get('image')
             if not file or file.filename == '':
-                flash('No image selected.', 'warning')
-                return render_template('prediction.html', result=None)
+                flash('Please upload a slope or terrain image.', 'warning')
+                return render_template('prediction.html', result=None, rock_soil_names=ROCK_SOIL_NAMES)
 
             if allowed_file(file.filename):
                 filename = secure_filename(f"analysis_{session['user_id']}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{file.filename}")
                 filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
                 file.save(filepath)
 
-                features = analyze_image(filepath)
-                if features is None:
+                vision_out = analyze_image(filepath)
+                if vision_out is None:
                     flash('Error analyzing image. Please upload a valid PNG/JPG image.', 'danger')
-                    return render_template('prediction.html', result=None)
+                    return render_template('prediction.html', result=None, rock_soil_names=ROCK_SOIL_NAMES)
+
+                features = vision_out['features']
+                analysis_notes = vision_out['analysis_notes']
+                image_stats = vision_out['image_stats']
             else:
                 flash('Invalid file type. Allowed formats: PNG, JPG, JPEG, GIF, WEBP.', 'warning')
-                return render_template('prediction.html', result=None)
+                return render_template('prediction.html', result=None, rock_soil_names=ROCK_SOIL_NAMES)
 
-        result = predict_risk(features)
+        result = predict_risk(features, analysis_notes=analysis_notes, image_stats=image_stats)
 
         conn = get_db()
         cursor = conn.execute(
             '''INSERT INTO predictions
                (user_id, risk_level, slope_nature, danger_distance, input_mode,
                 rainfall_intensity, slope_angle, soil_moisture, temperature,
-                seismic_magnitude, rock_type, deformation_rate)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
+                seismic_magnitude, rock_type, deformation_rate, latitude, longitude)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)''',
             (
                 session['user_id'], result['risk_level'], result['slope_nature'],
                 result['danger_distance'], mode, features['rainfall_intensity'],
                 features['slope_angle'], features['soil_moisture'], features['temperature'],
-                features['seismic_magnitude'], features['rock_type'], features['deformation_rate']
+                features['seismic_magnitude'], features['rock_type'], features['deformation_rate'],
+                lat, lng
             )
         )
 
@@ -407,16 +446,27 @@ def prediction():
         conn.commit()
         conn.close()
 
-    return render_template('prediction.html', result=result)
+    return render_template('prediction.html', result=result, rock_soil_names=ROCK_SOIL_NAMES)
 
 
 @app.route('/admin')
 @admin_required
 def admin():
     conn = get_db()
-    users = rows_to_dicts(conn.execute('SELECT * FROM users WHERE is_admin = 0 ORDER BY created_at DESC').fetchall())
+    users = rows_to_dicts(conn.execute(
+        '''SELECT u.*,
+                  COUNT(p.id) as prediction_count,
+                  MAX(p.created_at) as last_prediction
+           FROM users u
+           LEFT JOIN predictions p ON u.id = p.user_id
+           WHERE u.is_admin = 0
+           GROUP BY u.id
+           ORDER BY u.created_at DESC'''
+    ).fetchall())
 
     total_predictions = conn.execute('SELECT COUNT(*) as count FROM predictions').fetchone()['count']
+    high_risk_count = conn.execute("SELECT COUNT(*) as count FROM predictions WHERE risk_level = 'High'").fetchone()['count']
+    today_predictions = conn.execute("SELECT COUNT(*) as count FROM predictions WHERE DATE(created_at) = DATE('now')").fetchone()['count']
 
     risk_stats = rows_to_dicts(conn.execute(
         '''SELECT risk_level, COUNT(*) as count
@@ -442,6 +492,8 @@ def admin():
         'admin.html',
         users=users,
         total_predictions=total_predictions,
+        high_risk_count=high_risk_count,
+        today_predictions=today_predictions,
         risk_stats=risk_stats,
         recent_predictions=recent_predictions,
         alerts=alerts
@@ -495,39 +547,57 @@ def admin_user(user_id):
     return jsonify(user_dict)
 
 
-@app.route('/contact')
+@app.route('/contact', methods=['GET', 'POST'])
 def contact():
-    team = [
+    if request.method == 'POST':
+        name = (request.form.get('name') or '').strip()
+        email = (request.form.get('email') or '').strip()
+        message = (request.form.get('message') or '').strip()
+
+        if name and email and message:
+            conn = get_db()
+            conn.execute(
+                'INSERT INTO contact_messages (name, email, message) VALUES (?, ?, ?)',
+                (name, email, message)
+            )
+            conn.commit()
+            conn.close()
+            flash('Thank you for your message! Our geotechnical safety team has logged it.', 'success')
+            return redirect(url_for('contact'))
+        else:
+            flash('Please fill in your name, email, and message.', 'warning')
+
+    team_members = [
         {
-            'name': 'Dr. Rajesh Kumar',
-            'role': 'Project Lead & Mining Engineer',
-            'email': 'rajesh.kumar@rockfall.ai',
-            'phone': '+91 98765 43210',
-            'image': 'admin'
+            'name': 'Niventhra',
+            'role': 'CS Engineer — Slope Stability',
+            'email': 'farmhub04@gmail.com',
+            'bio': 'Slope stability analysis & geotechnical threshold calibration.',
+            'color': 'primary'
         },
         {
-            'name': 'Priya Sharma',
-            'role': 'Geotechnical Analyst',
-            'email': 'priya.sharma@rockfall.ai',
-            'phone': '+91 98765 43211',
-            'image': 'user1'
+            'name': 'Ruphak',
+            'role': 'CS Engineer — ML Modeling',
+            'email': 'farmhub04@gmail.com',
+            'bio': 'Predictive modeling, RandomForest tuning & feature engineering.',
+            'color': 'success'
         },
         {
-            'name': 'Amit Patel',
-            'role': 'ML Engineer',
-            'email': 'amit.patel@rockfall.ai',
-            'phone': '+91 98765 43212',
-            'image': 'user2'
+            'name': 'Sabari',
+            'role': 'CS Engineer — Early Warning',
+            'email': 'sabarigandhinathan8@gmail.com',
+            'bio': 'Early warning systems, real-time alerts & GIS mapping architecture.',
+            'color': 'warning'
         },
         {
-            'name': 'Sneha Reddy',
-            'role': 'Safety Officer',
-            'email': 'sneha.reddy@rockfall.ai',
-            'phone': '+91 98765 43213',
-            'image': 'user3'
+            'name': 'Sanjay',
+            'role': 'CS Engineer — Platform Tools',
+            'email': 'farmhub04@gmail.com',
+            'bio': 'Full-stack monitoring tools, vision pipeline & export reporting.',
+            'color': 'info'
         }
     ]
-    return render_template('contact.html', team=team)
+    return render_template('contact.html', team_members=team_members)
 
 
 @app.route('/reports')
@@ -578,14 +648,16 @@ def download_report(format):
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow(['Date', 'Risk Level', 'Slope Nature', 'Danger Distance', 'Mode',
-                         'Rainfall (mm/h)', 'Slope Angle (deg)', 'Moisture (%)', 'Seismic', 'Deformation (mm/day)'])
+                         'Rainfall (mm/h)', 'Slope Angle (deg)', 'Moisture (%)', 'Seismic', 'Deformation (mm/day)',
+                         'Latitude', 'Longitude'])
 
         for p in predictions:
             writer.writerow([
                 p['created_at'], p['risk_level'], p['slope_nature'],
                 p['danger_distance'], p['input_mode'],
                 p['rainfall_intensity'], p['slope_angle'], p['soil_moisture'],
-                p['seismic_magnitude'], p['deformation_rate']
+                p['seismic_magnitude'], p['deformation_rate'],
+                p.get('latitude'), p.get('longitude')
             ])
 
         output.seek(0)
@@ -664,7 +736,9 @@ def download_report(format):
                 'Slope Angle (deg)': p['slope_angle'],
                 'Soil Moisture (%)': p['soil_moisture'],
                 'Seismic Magnitude': p['seismic_magnitude'],
-                'Deformation Rate (mm/day)': p['deformation_rate']
+                'Deformation Rate (mm/day)': p['deformation_rate'],
+                'Latitude': p.get('latitude'),
+                'Longitude': p.get('longitude')
             })
 
         df = pd.DataFrame(data if data else [{'Message': 'No predictions recorded yet'}])
@@ -717,6 +791,108 @@ def download_report(format):
         )
 
     return redirect(url_for('reports'))
+
+
+@app.route('/api/predictions/chart')
+@login_required
+def predictions_chart():
+    conn = get_db()
+    if session.get('is_admin'):
+        rows = conn.execute(
+            '''SELECT DATE(created_at) as date, risk_level, COUNT(*) as count
+               FROM predictions
+               WHERE created_at >= DATE('now', '-30 days')
+               GROUP BY DATE(created_at), risk_level
+               ORDER BY date'''
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            '''SELECT DATE(created_at) as date, risk_level, COUNT(*) as count
+               FROM predictions
+               WHERE user_id = ? AND created_at >= DATE('now', '-30 days')
+               GROUP BY DATE(created_at), risk_level
+               ORDER BY date''',
+            (session['user_id'],)
+        ).fetchall()
+    conn.close()
+
+    chart_data = {}
+    for row in rows:
+        d = row['date']
+        if d not in chart_data:
+            chart_data[d] = {'low': 0, 'moderate': 0, 'high': 0}
+        lvl = (row['risk_level'] or '').lower()
+        if lvl in chart_data[d]:
+            chart_data[d][lvl] = row['count']
+
+    return jsonify({
+        'labels': list(chart_data.keys()),
+        'low': [v['low'] for v in chart_data.values()],
+        'moderate': [v['moderate'] for v in chart_data.values()],
+        'high': [v['high'] for v in chart_data.values()]
+    })
+
+
+@app.route('/api/predictions/map')
+@login_required
+def predictions_map():
+    conn = get_db()
+    if session.get('is_admin'):
+        rows = conn.execute(
+            '''SELECT latitude, longitude, risk_level, slope_nature, created_at
+               FROM predictions
+               WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+               ORDER BY created_at DESC LIMIT 100'''
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            '''SELECT latitude, longitude, risk_level, slope_nature, created_at
+               FROM predictions
+               WHERE user_id = ? AND latitude IS NOT NULL AND longitude IS NOT NULL
+               ORDER BY created_at DESC LIMIT 100''',
+            (session['user_id'],)
+        ).fetchall()
+    conn.close()
+
+    return jsonify([
+        {
+            'lat': r['latitude'],
+            'lng': r['longitude'],
+            'risk': r['risk_level'],
+            'slope_nature': r['slope_nature'],
+            'date': r['created_at']
+        }
+        for r in rows
+    ])
+
+
+@app.route('/api/live-telemetry')
+@login_required
+def live_telemetry():
+    """Simulate real-time geotechnical IoT sensor telemetry and run instant ML evaluation."""
+    from utils import predict_risk
+
+    scenarios = [
+        {'sector': 'North Pit Bench A', 'rainfall_intensity': round(random.uniform(4, 18), 1), 'slope_angle': round(random.uniform(22, 34), 1),
+         'soil_moisture': round(random.uniform(18, 32), 1), 'temperature': round(random.uniform(22, 28), 1),
+         'seismic_magnitude': round(random.uniform(0.1, 0.8), 2), 'rock_type': 0, 'deformation_rate': round(random.uniform(0.5, 4.0), 1)},
+        {'sector': 'East Haul Slope B', 'rainfall_intensity': round(random.uniform(35, 65), 1), 'slope_angle': round(random.uniform(44, 56), 1),
+         'soil_moisture': round(random.uniform(45, 64), 1), 'temperature': round(random.uniform(24, 31), 1),
+         'seismic_magnitude': round(random.uniform(1.2, 2.5), 2), 'rock_type': 2, 'deformation_rate': round(random.uniform(9, 18), 1)},
+        {'sector': 'South Highwall C', 'rainfall_intensity': round(random.uniform(75, 115), 1), 'slope_angle': round(random.uniform(65, 80), 1),
+         'soil_moisture': round(random.uniform(70, 88), 1), 'temperature': round(random.uniform(26, 35), 1),
+         'seismic_magnitude': round(random.uniform(3.2, 5.2), 2), 'rock_type': 4, 'deformation_rate': round(random.uniform(26, 46), 1)},
+    ]
+    sample = random.choices(scenarios, weights=[0.45, 0.35, 0.20], k=1)[0]
+    assessment = predict_risk(sample)
+
+    return jsonify({
+        'sector': sample['sector'],
+        'timestamp': datetime.now().strftime('%H:%M:%S'),
+        'telemetry': sample,
+        'risk_level': assessment['risk_level'],
+        'probabilities': assessment['probabilities']
+    })
 
 
 @app.route('/api/chatbot', methods=['POST'])
@@ -778,7 +954,7 @@ def setup():
     print("Setup complete!")
 
 
-# Always run setup when loaded by WSGI/Gunicorn or directly
+# Initialize safely when loaded via WSGI/Gunicorn or directly
 setup()
 
 if __name__ == '__main__':

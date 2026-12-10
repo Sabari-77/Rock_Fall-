@@ -8,10 +8,10 @@
         <div>
             <span class="status-live-pill mb-2"><span class="status-dot"></span> System Administrator Terminal</span>
             <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-warning me-2"></i>Admin Monitoring Console</h2>
-            <p class="mb-0 text-white-50 small">Manage site operators, audit risk predictions, and export full system reports.</p>
+            <p class="mb-0 text-white-50 small">System-wide prediction trends, registered operators, GPS locations, and full report exports.</p>
         </div>
         <a href="{{ url_for('reports') }}" class="btn btn-warning fw-bold text-dark">
-            <i class="bi bi-file-earmark-bar-graph me-1"></i> Full Prediction Audit
+            <i class="bi bi-file-earmark-bar-graph me-1"></i> Full Audit Log
         </a>
     </div>
 </div>
@@ -43,8 +43,8 @@
         <div class="kpi-card">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="text-muted small fw-bold text-uppercase">High-Risk Alerts</div>
-                    <div class="kpi-value text-danger mt-1">{{ alerts | length }}</div>
+                    <div class="text-muted small fw-bold text-uppercase">High-Risk Events</div>
+                    <div class="kpi-value text-danger mt-1">{{ high_risk_count }}</div>
                 </div>
                 <div class="kpi-icon-box bg-danger bg-opacity-10 text-danger"><i class="bi bi-exclamation-triangle"></i></div>
             </div>
@@ -54,45 +54,58 @@
         <div class="kpi-card">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="text-muted small fw-bold text-uppercase">Recent Logs</div>
-                    <div class="kpi-value text-success mt-1">{{ recent_predictions | length }}</div>
+                    <div class="text-muted small fw-bold text-uppercase">Today's Logs</div>
+                    <div class="kpi-value text-success mt-1">{{ today_predictions }}</div>
                 </div>
-                <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-activity"></i></div>
+                <div class="kpi-icon-box bg-success bg-opacity-10 text-success"><i class="bi bi-calendar-check"></i></div>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row g-4 mb-4">
-    <div class="col-md-6">
+    <div class="col-lg-5">
         <div class="card h-100">
-            <div class="card-header"><i class="bi bi-bar-chart me-1 text-primary"></i> System Risk Distribution</div>
+            <div class="card-header"><i class="bi bi-bar-chart me-1 text-primary"></i> 30-Day System Prediction Trends</div>
             <div class="card-body">
+                <canvas id="adminTrendsChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-pie-chart me-1 text-warning"></i> Overall Risk Distribution</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
                 <canvas id="adminRiskChart"></canvas>
             </div>
         </div>
     </div>
-    <div class="col-md-6">
+    <div class="col-lg-3">
         <div class="card h-100">
-            <div class="card-header"><i class="bi bi-download me-1 text-success"></i> Export System Reports</div>
-            <div class="card-body">
-                <p class="text-muted small">Download all user predictions across the platform:</p>
-                <div class="d-grid gap-2">
-                    <a href="{{ url_for('download_report', format='csv') }}" class="btn btn-outline-primary">
-                        <i class="bi bi-file-earmark-csv me-1"></i> Download CSV Report
-                    </a>
-                    <a href="{{ url_for('download_report', format='pdf') }}" class="btn btn-outline-danger">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Report
-                    </a>
-                    <a href="{{ url_for('download_report', format='excel') }}" class="btn btn-outline-success">
-                        <i class="bi bi-file-earmark-excel me-1"></i> Download Excel Report
-                    </a>
-                    <a href="{{ url_for('download_report', format='word') }}" class="btn btn-outline-info">
-                        <i class="bi bi-file-earmark-word me-1"></i> Download Word Report
-                    </a>
-                </div>
+            <div class="card-header"><i class="bi bi-download me-1 text-success"></i> Export All Logs</div>
+            <div class="card-body d-grid gap-2 align-content-start">
+                <a href="{{ url_for('download_report', format='csv') }}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-file-earmark-csv me-1"></i> CSV Report
+                </a>
+                <a href="{{ url_for('download_report', format='pdf') }}" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> PDF Report
+                </a>
+                <a href="{{ url_for('download_report', format='excel') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Excel Report
+                </a>
+                <a href="{{ url_for('download_report', format='word') }}" class="btn btn-outline-info btn-sm">
+                    <i class="bi bi-file-earmark-word me-1"></i> Word Report
+                </a>
             </div>
         </div>
+    </div>
+</div>
+
+<!-- System-wide Prediction Locations Map -->
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-geo-alt-fill text-danger me-1"></i> All Geo-Tagged Prediction &amp; Mine Locations</div>
+    <div class="card-body p-0">
+        <div id="adminMap" style="height: 320px;"></div>
     </div>
 </div>
 
@@ -110,7 +123,7 @@
                         <th>Name</th>
                         <th>Email</th>
                         <th>Occupation</th>
-                        <th>Contact</th>
+                        <th>Predictions</th>
                         <th>Joined</th>
                         <th>Actions</th>
                     </tr>
@@ -122,7 +135,7 @@
                         <td class="fw-semibold">{{ user.name }}</td>
                         <td>{{ user.email }}</td>
                         <td>{{ user.occupation or 'N/A' }}</td>
-                        <td>{{ user.contact or 'N/A' }}</td>
+                        <td><span class="badge bg-primary">{{ user.prediction_count }}</span></td>
                         <td class="mono-value">{{ user.created_at[:10] if user.created_at else 'N/A' }}</td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary edit-user" data-id="{{ user.id }}" title="Edit user">
@@ -148,11 +161,12 @@
     <div class="col-md-6">
         <div class="card">
             <div class="card-header"><i class="bi bi-clock-history me-1 text-primary"></i> Recent User Predictions</div>
-            <div class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
+            <div class="card-body p-0" style="max-height: 360px; overflow-y: auto;">
                 <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
                             <th class="ps-3">User</th>
+                            <th>Mode</th>
                             <th>Risk</th>
                             <th>Date</th>
                         </tr>
@@ -161,6 +175,7 @@
                         {% for pred in recent_predictions %}
                         <tr>
                             <td class="ps-3">{{ pred.name }}</td>
+                            <td><span class="badge bg-secondary">{{ pred.input_mode }}</span></td>
                             <td>
                                 <span class="badge {% if pred.risk_level == 'Low' %}bg-success{% elif pred.risk_level == 'Moderate' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
                                     {{ pred.risk_level }}
@@ -169,7 +184,7 @@
                             <td class="mono-value">{{ pred.created_at[:16] if pred.created_at else 'N/A' }}</td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="3" class="text-center text-muted py-3">No predictions yet</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-3">No predictions yet</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -179,7 +194,7 @@
     <div class="col-md-6">
         <div class="card">
             <div class="card-header bg-danger text-white"><i class="bi bi-bell me-1"></i> High-Risk Alert History</div>
-            <div class="card-body p-0" style="max-height: 380px; overflow-y: auto;">
+            <div class="card-body p-0" style="max-height: 360px; overflow-y: auto;">
                 <table class="table table-sm table-hover mb-0">
                     <thead>
                         <tr>
@@ -247,21 +262,65 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     new Chart(document.getElementById('adminRiskChart'), {
-        type: 'bar',
+        type: 'doughnut',
         data: {
-            labels: ['Low Risk', 'Moderate Risk', 'High Risk'],
+            labels: ['Low', 'Moderate', 'High'],
             datasets: [{
-                label: 'Predictions',
                 data: [riskCounts.Low, riskCounts.Moderate, riskCounts.High],
                 backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-                borderRadius: 8
+                borderWidth: 0
             }]
         },
         options: {
             responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-            plugins: { legend: { display: false } }
+            cutout: '60%',
+            plugins: { legend: { position: 'bottom' } }
         }
+    });
+
+    fetch('/api/predictions/chart')
+        .then(r => r.json())
+        .then(data => {
+            new Chart(document.getElementById('adminTrendsChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { label: 'Low', data: data.low, backgroundColor: '#10b981', borderRadius: 4 },
+                        { label: 'Moderate', data: data.moderate, backgroundColor: '#f59e0b', borderRadius: 4 },
+                        { label: 'High', data: data.high, backgroundColor: '#ef4444', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                    },
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        });
+
+    const map = L.map('adminMap').setView([22.5, 82.5], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    Promise.all([
+        fetch('/api/predictions/map').then(r => r.json()).catch(() => []),
+        fetch('/api/mines').then(r => r.json()).catch(() => [])
+    ]).then(([preds, mines]) => {
+        preds.forEach(p => {
+            const c = p.risk === 'High' ? '#ef4444' : p.risk === 'Moderate' ? '#f59e0b' : '#10b981';
+            L.circleMarker([p.lat, p.lng], { radius: 9, fillColor: c, color: '#fff', weight: 2, fillOpacity: 0.9 })
+                .addTo(map).bindPopup(`<strong>Prediction</strong><br>Risk: <b>${p.risk}</b> (${p.slope_nature})`);
+        });
+        mines.forEach(m => {
+            const c = m.risk === 'High' ? '#ef4444' : m.risk === 'Moderate' ? '#f59e0b' : '#10b981';
+            L.circleMarker([m.lat, m.lng], { radius: 7, fillColor: c, color: '#0f172a', weight: 1.5, fillOpacity: 0.8 })
+                .addTo(map).bindPopup(`<strong>${m.name}</strong><br>${m.state}<br>Mine Risk: ${m.risk}`);
+        });
     });
 
     document.getElementById('userSearch').addEventListener('input', function() {

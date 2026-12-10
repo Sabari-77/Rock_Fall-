@@ -8,7 +8,7 @@
         <div>
             <span class="status-live-pill mb-2"><span class="status-dot"></span> RandomForest + Sobel Vision Engine</span>
             <h2 class="fw-bold mb-1"><i class="bi bi-graph-up-arrow text-warning me-2"></i>Rockfall Risk Prediction Studio</h2>
-            <p class="mb-0 text-white-50 small">Configure geotechnical sensor parameters, test quick hazard scenarios, or upload a slope site photo.</p>
+            <p class="mb-0 text-white-50 small">Configure geotechnical parameters with optional GPS tagging, load presets, or analyze a terrain photograph.</p>
         </div>
         <a href="{{ url_for('dashboard') }}" class="btn btn-outline-light btn-sm">
             <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
@@ -23,12 +23,12 @@
                 <ul class="nav nav-tabs card-header-tabs" role="tablist">
                     <li class="nav-item">
                         <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#manualTab" type="button">
-                            <i class="bi bi-sliders me-1"></i> Geotechnical Sensor Input
+                            <i class="bi bi-sliders me-1"></i> Manual Input
                         </button>
                     </li>
                     <li class="nav-item">
                         <button class="nav-link" data-bs-toggle="tab" data-bs-target="#imageTab" type="button">
-                            <i class="bi bi-camera me-1"></i> Site Image Analysis
+                            <i class="bi bi-camera me-1"></i> Image Analysis
                         </button>
                     </li>
                 </ul>
@@ -60,12 +60,12 @@
                             <!-- Rainfall Intensity -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-cloud-rain text-info me-1"></i> Rainfall Intensity (mm/hr)</label>
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-cloud-rain text-info me-1"></i> Rainfall (mm/hr)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="rainfall_num" name="rainfall_intensity" min="0" max="100" step="0.1" value="25" required
+                                           id="rainfall_num" name="rainfall_intensity" min="0" max="500" step="0.1" value="25" required
                                            oninput="syncRange('rainfall_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="rainfall_range" min="0" max="100" step="0.5" value="25"
+                                <input type="range" class="form-range" id="rainfall_range" min="0" max="150" step="0.5" value="25"
                                        oninput="syncNum('rainfall_num', this.value)">
                             </div>
 
@@ -74,75 +74,91 @@
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <label class="form-label mb-0 fw-semibold small"><i class="bi bi-triangle text-warning me-1"></i> Slope Angle (degrees)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="slope_num" name="slope_angle" min="15" max="85" step="0.1" value="45" required
+                                           id="slope_num" name="slope_angle" min="0" max="90" step="0.1" value="45" required
                                            oninput="syncRange('slope_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="slope_range" min="15" max="85" step="0.5" value="45"
+                                <input type="range" class="form-range" id="slope_range" min="10" max="90" step="0.5" value="45"
                                        oninput="syncNum('slope_num', this.value)">
                             </div>
 
                             <!-- Soil Moisture -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-droplet text-primary me-1"></i> Soil Moisture Content (%)</label>
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-droplet text-primary me-1"></i> Soil Moisture (%)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="moisture_num" name="soil_moisture" min="10" max="90" step="0.1" value="40" required
+                                           id="moisture_num" name="soil_moisture" min="0" max="100" step="0.1" value="40" required
                                            oninput="syncRange('moisture_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="moisture_range" min="10" max="90" step="0.5" value="40"
+                                <input type="range" class="form-range" id="moisture_range" min="0" max="100" step="0.5" value="40"
                                        oninput="syncNum('moisture_num', this.value)">
                             </div>
 
                             <!-- Temperature -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-thermometer-half text-danger me-1"></i> Ambient Temperature (°C)</label>
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-thermometer-half text-danger me-1"></i> Temperature (°C)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="temp_num" name="temperature" min="-5" max="45" step="0.1" value="25" required
+                                           id="temp_num" name="temperature" min="-50" max="60" step="0.1" value="25" required
                                            oninput="syncRange('temp_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="temp_range" min="-5" max="45" step="0.5" value="25"
+                                <input type="range" class="form-range" id="temp_range" min="-10" max="50" step="0.5" value="25"
                                        oninput="syncNum('temp_num', this.value)">
                             </div>
 
-                            <!-- Seismic Magnitude -->
+                            <!-- Seismic Vibration -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-activity text-danger me-1"></i> Seismic Magnitude (0-6)</label>
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-activity text-danger me-1"></i> Seismic Vibration (0-10)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="seismic_num" name="seismic_magnitude" min="0" max="6" step="0.1" value="1.5" required
+                                           id="seismic_num" name="seismic_magnitude" min="0" max="10" step="0.1" value="1.5" required
                                            oninput="syncRange('seismic_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="seismic_range" min="0" max="6" step="0.1" value="1.5"
+                                <input type="range" class="form-range" id="seismic_range" min="0" max="8" step="0.1" value="1.5"
                                        oninput="syncNum('seismic_num', this.value)">
                             </div>
 
-                            <!-- Rock Type -->
+                            <!-- 6 Rock/Soil Types matching Rockfall-Predictor -->
                             <div class="mb-3">
-                                <label class="form-label fw-semibold small"><i class="bi bi-layers me-1"></i> Rock / Strata Type</label>
+                                <label class="form-label fw-semibold small"><i class="bi bi-layers me-1"></i> Rock / Soil Strata Type</label>
                                 <select class="form-select" id="rock_type" name="rock_type" required>
-                                    <option value="0">Granite (Hard Rock)</option>
-                                    <option value="1">Sandstone (Medium)</option>
-                                    <option value="2" selected>Shale (Soft)</option>
-                                    <option value="3">Clay-rich Soil</option>
-                                    <option value="4">Loose Overburden</option>
+                                    {% for code, label in rock_soil_names.items() %}
+                                        <option value="{{ code }}" {% if code == 2 %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
                                 </select>
                             </div>
 
-                            <!-- Deformation Rate -->
-                            <div class="mb-4">
+                            <!-- Surface Deformation Rate -->
+                            <div class="mb-3">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-arrows-expand text-secondary me-1"></i> Surface Deformation Rate (mm/day)</label>
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-arrows-expand text-secondary me-1"></i> Surface Deformation (mm/day)</label>
                                     <input type="number" class="form-control form-control-sm mono-value text-end" style="width: 90px;"
-                                           id="deform_num" name="deformation_rate" min="0" max="50" step="0.1" value="5" required
+                                           id="deform_num" name="deformation_rate" min="0" max="100" step="0.1" value="5" required
                                            oninput="syncRange('deform_range', this.value)">
                                 </div>
-                                <input type="range" class="form-range" id="deform_range" min="0" max="50" step="0.5" value="5"
+                                <input type="range" class="form-range" id="deform_range" min="0" max="60" step="0.5" value="5"
                                        oninput="syncNum('deform_num', this.value)">
                             </div>
 
+                            <!-- Optional GPS Coordinates -->
+                            <div class="mb-4 p-3 rounded-3 bg-light border">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label class="form-label mb-0 fw-semibold small"><i class="bi bi-geo-alt text-danger me-1"></i> Site GPS Location (Optional — plots on map)</label>
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" onclick="fillCurrentGPS()">
+                                        <i class="bi bi-crosshair me-1"></i>Detect GPS
+                                    </button>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <input type="number" class="form-control form-control-sm mono-value" id="latitude" name="latitude" step="0.000001" placeholder="Latitude (e.g. 23.7401)">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="number" class="form-control form-control-sm mono-value" id="longitude" name="longitude" step="0.000001" placeholder="Longitude (e.g. 86.4252)">
+                                    </div>
+                                </div>
+                            </div>
+
                             <button type="submit" class="btn btn-primary btn-lg w-100 shadow-sm">
-                                <i class="bi bi-cpu me-1"></i> Run AI Risk Assessment
+                                <i class="bi bi-cpu me-1"></i> Analyze Risk
                             </button>
                         </form>
                     </div>
@@ -153,21 +169,21 @@
                             <input type="hidden" name="mode" value="image">
 
                             <div class="mb-4">
-                                <label class="form-label fw-semibold small"><i class="bi bi-upload me-1"></i> Upload Slope / Mine Face Photograph</label>
+                                <label class="form-label fw-semibold small"><i class="bi bi-upload me-1"></i> Upload Terrain / Slope Image</label>
                                 <div class="upload-area p-5 text-center" id="uploadArea">
                                     <i class="bi bi-cloud-arrow-up display-3 text-primary opacity-75"></i>
                                     <p class="mt-3 mb-2 fw-semibold">Drag &amp; drop a slope photo here or browse</p>
-                                    <p class="text-muted small mb-3">Supports PNG, JPG, JPEG, WEBP (max 16 MB)</p>
+                                    <p class="text-muted small mb-3">Supports PNG, JPG, JPEG, GIF, WEBP (max 16 MB)</p>
                                     <input type="file" class="form-control" name="site_image" id="siteImage"
                                            accept="image/*" required style="display: none;">
                                     <button type="button" class="btn btn-outline-primary rounded-pill px-4" onclick="document.getElementById('siteImage').click()">
-                                        Select Site Photo
+                                        Select Terrain Photo
                                     </button>
                                 </div>
                                 <div id="imagePreview" class="mt-3 text-center d-none">
                                     <img id="previewImg" class="img-fluid rounded shadow-sm" style="max-height: 280px;" alt="Uploaded preview">
                                     <div class="mt-2 d-flex justify-content-center gap-2 align-items-center">
-                                        <span class="text-success small fw-semibold"><i class="bi bi-check-circle-fill me-1"></i> Image ready for Sobel vision scan</span>
+                                        <span class="text-success small fw-semibold"><i class="bi bi-check-circle-fill me-1"></i> Ready for RGB + Sobel vision scan</span>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetImageUpload()">Change</button>
                                     </div>
                                 </div>
@@ -175,11 +191,11 @@
 
                             <div class="alert alert-info small">
                                 <i class="bi bi-info-circle-fill me-1"></i>
-                                <strong>How Vision Analysis Works:</strong> Our pipeline applies Sobel edge detection, vertical Y-gradient slope estimation, and surface darkness heuristics to estimate geotechnical parameters and classify rockfall risk.
+                                <strong>Dual Vision + ML Pipeline:</strong> Evaluates earth/moisture color ratios, Sobel fracture intensity, vertical slope gradient, and texture variance, then scores risk through our RandomForest classifier.
                             </div>
 
                             <button type="submit" class="btn btn-success btn-lg w-100 shadow-sm">
-                                <i class="bi bi-camera me-1"></i> Analyze Slope Image
+                                <i class="bi bi-search me-1"></i> Analyze Image
                             </button>
                         </form>
                     </div>
@@ -225,6 +241,24 @@
                     </div>
                 </div>
 
+                {% if result.image_stats %}
+                <div class="mb-3 p-3 rounded-3 border bg-light">
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-camera me-1"></i> Vision Diagnostics</div>
+                    <div class="row g-2 small mono-value mb-2">
+                        <div class="col-4">Brightness: <strong>{{ result.image_stats.brightness }}</strong></div>
+                        <div class="col-4">Edges: <strong>{{ result.image_stats.edge_intensity }}</strong></div>
+                        <div class="col-4">Texture Var: <strong>{{ result.image_stats.texture_variance }}</strong></div>
+                    </div>
+                    {% if result.analysis_notes %}
+                    <ul class="mb-0 ps-3 small text-muted">
+                        {% for note in result.analysis_notes %}
+                        <li>{{ note }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 {% if result.extracted_features %}
                 <div class="mb-4 p-3 rounded-3 border bg-light">
                     <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-clipboard-check me-1"></i> Analyzed Parameter Snapshot</div>
@@ -234,7 +268,7 @@
                         <div class="col-6">Moisture: <strong>{{ result.extracted_features.soil_moisture }}%</strong></div>
                         <div class="col-6">Seismic: <strong>{{ result.extracted_features.seismic_magnitude }}</strong></div>
                         <div class="col-6">Deformation: <strong>{{ result.extracted_features.deformation_rate }} mm/d</strong></div>
-                        <div class="col-6">Rock: <strong>{{ result.extracted_features.rock_type_label }}</strong></div>
+                        <div class="col-6">Strata: <strong>{{ result.extracted_features.rock_type_label }}</strong></div>
                     </div>
                 </div>
                 {% endif %}
@@ -281,7 +315,7 @@
                 </div>
 
                 <div>
-                    <h6 class="fw-bold"><i class="bi bi-exclamation-diamond text-danger me-1"></i> Field Precautions</h6>
+                    <h6 class="fw-bold"><i class="bi bi-exclamation-diamond text-danger me-1"></i> Recommended Precautions</h6>
                     <ul class="list-group list-group-flush">
                         {% for precaution in result.precautions %}
                         <li class="list-group-item small px-0"><i class="bi bi-arrow-right-circle text-primary me-2"></i>{{ precaution }}</li>
@@ -295,7 +329,7 @@
             <div class="card-body text-center py-5">
                 <i class="bi bi-cpu display-2 text-primary opacity-50"></i>
                 <h4 class="mt-3 fw-bold">Awaiting Assessment Input</h4>
-                <p class="text-muted small mb-0">Try a 1-click preset on the left or upload a slope site photo to receive an instant AI risk diagnosis.</p>
+                <p class="text-muted small mb-0">Try a 1-click preset on the left or upload a slope site photo for instant AI risk analysis.</p>
             </div>
         </div>
 
@@ -334,15 +368,7 @@ function syncNum(numId, val) {
     if (el) el.value = val;
 }
 
-function applyPreset(level) {
-    const presets = {
-        low:      { rain: 8.0,  slope: 22.0, moisture: 20.0, temp: 22.0, seismic: 0.3, rock: 0, deform: 1.5 },
-        moderate: { rain: 48.0, slope: 48.0, moisture: 55.0, temp: 28.0, seismic: 1.8, rock: 2, deform: 14.0 },
-        high:     { rain: 84.0, slope: 74.0, moisture: 80.0, temp: 34.0, seismic: 4.5, rock: 4, deform: 38.0 }
-    };
-    const p = presets[level];
-    if (!p) return;
-
+function setAllInputs(p) {
     document.getElementById('rainfall_num').value = p.rain;
     document.getElementById('rainfall_range').value = p.rain;
     document.getElementById('slope_num').value = p.slope;
@@ -357,6 +383,44 @@ function applyPreset(level) {
     document.getElementById('deform_num').value = p.deform;
     document.getElementById('deform_range').value = p.deform;
 }
+
+function applyPreset(level) {
+    const presets = {
+        low:      { rain: 8.0,  slope: 22.0, moisture: 20.0, temp: 22.0, seismic: 0.3, rock: 0, deform: 1.5 },
+        moderate: { rain: 50.0, slope: 48.0, moisture: 55.0, temp: 28.0, seismic: 2.0, rock: 3, deform: 14.0 },
+        high:     { rain: 95.0, slope: 75.0, moisture: 82.0, temp: 33.0, seismic: 4.8, rock: 5, deform: 40.0 }
+    };
+    if (presets[level]) setAllInputs(presets[level]);
+}
+
+function fillCurrentGPS() {
+    if (!navigator.geolocation) {
+        showAlert('Geolocation is not supported by your browser.', 'warning');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('latitude').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('longitude').value = pos.coords.longitude.toFixed(6);
+    }, () => {
+        showAlert('Could not read GPS location. Please enter coordinates manually.', 'warning');
+    });
+}
+
+// Prefill from live telemetry query params if present
+(function() {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('rain') && q.has('slope')) {
+        setAllInputs({
+            rain: q.get('rain'),
+            slope: q.get('slope'),
+            moisture: q.get('moisture') || 40,
+            temp: q.get('temp') || 25,
+            seismic: q.get('seismic') || 1.5,
+            rock: q.get('rock') || 2,
+            deform: q.get('deform') || 5
+        });
+    }
+})();
 
 function resetImageUpload() {
     document.getElementById('siteImage').value = '';
